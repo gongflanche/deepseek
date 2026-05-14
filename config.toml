@@ -1,0 +1,33 @@
+api_key = "sk-cad556c0999d48fd97f30f4f36b4e250"
+auth_mode = "api_key"
+default_text_model = "deepseek-v4-pro"
+provider = "deepseek"
+
+[http_headers]
+
+[projects.'\\?\G:\需要加密的文件']
+trust_level = "trusted"
+
+[projects.'\\?\G:\需要加密的文件\health_algo_engine']
+trust_level = "trusted"
+
+[providers.deepseek]
+api_key = "sk-cad556c0999d48fd97f30f4f36b4e250"
+
+[providers.deepseek.http_headers]
+
+[providers.fireworks.http_headers]
+
+[providers.novita.http_headers]
+
+[providers.nvidia_nim.http_headers]
+
+[providers.ollama.http_headers]
+
+[providers.openai.http_headers]
+
+[providers.openrouter.http_headers]
+
+[providers.sglang.http_headers]
+
+[providers.vllm.http_headers]

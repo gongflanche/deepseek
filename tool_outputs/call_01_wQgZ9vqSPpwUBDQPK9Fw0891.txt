@@ -1,0 +1,3795 @@
+"""
+HTTP API服务 - FastAPI
+提供与gRPC相同的功能，通过HTTP接口访问
+"""
+import logging
+import sys
+from datetime import datetime
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+from typing import Any, Dict, List, Optional, Tuple
+import numpy as np
+
+# 添加项目根目录到Python路径
+sys.path.insert(0, '.')
+
+from algorithms.bp.bp_service import BPAnalysisService
+from algorithms.temperature.temperature_service import TemperatureService
+from algorithms.ecg.ecg_service import ECGAnalysisService
+from algorithms.ppg.sleep_apnea_ppg_acc import run_sleep_apnea_ppg_acc_screening
+from algorithms.motion.motion_service import MotionFeatures, determine_motion_status
+from config import config
+
+# 配置日志
+logging.basicConfig(
+    level=getattr(logging, config.LOG_LEVEL),
+    format=config.LOG_FORMAT
+)
+logger = logging.getLogger(__name__)
+
+# 全局血压服务实例
+bp_service: Optional[BPAnalysisService] = None
+# 全局体温/身体异常服务实例
+temperature_service: Optional[TemperatureService] = None
+# 全局 ECG 分析服务实例
+ecg_service: Optional[ECGAnalysisService] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期管理"""
+    global bp_service, temperature_service, ecg_service
+    # 启动时初始化服务
+    try:
+        bp_service = BPAnalysisService(
+            model_path=config.BP_MODEL_PATH,
+            use_calibrated=config.USE_CALIBRATED
+        )
+        logger.info("血压分析服务已初始化")
+    except Exception as e:
+        logger.error(f"初始化血压分析服务失败: {e}")
+        bp_service = None
+
+    try:
+        temperature_service = TemperatureService()
+        logger.info("体温/身体异常监测服务已初始化")
+    except Exception as e:
+        logger.error(f"初始化体温监测服务失败: {e}")
+        temperature_service = None
+
+    try:
+        ecg_service = ECGAnalysisService()
+        logger.info("ECG 分析服务已初始化")
+    except Exception as e:
+        logger.error(f"初始化 ECG 分析服务失败: {e}")
+        ecg_service = None
+
+    yield
+
+    # 关闭时清理（如果需要）
+
+
+app = FastAPI(
+    title="Health Algo Engine API",
+    version="1.0.0",
+    description="健康算法引擎HTTP API服务",
+    lifespan=lifespan
+)
+
+# 允许跨域请求
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# 请求模型
+class BPRequest(BaseModel):
+    """血压预测请求"""
+    user_id: str = Field(..., description="用户ID（必填）")
+    hr: int = Field(..., description="心率（次/分钟，必填，有效范围30-180，超出返回无效数据）")
+
+    # 基础数据（可选）
+    age: Optional[int] = Field(None, description="年龄（岁，可选，有效范围18-100）")
+    sex: Optional[int] = Field(None, description="性别（0=女，1=男，可选）")
+    height: Optional[float] = Field(None, description="身高（cm，可选，有效范围100-250）")
+    weight: Optional[float] = Field(None, description="体重（kg，可选，有效范围30-200）")
+    waist: Optional[float] = Field(None, description="腰围（cm，可选，有效范围50-150）")
+    spo2: Optional[float] = Field(None, description="血氧饱和度（%，可选，有效范围70-100）")
+
+    # 信号数据（可选）
+    ppg_signal: Optional[List[float]] = Field(None, description="PPG信号数组（可选）")
+    ecg_signal: Optional[List[float]] = Field(None, description="ECG信号数组（可选）")
+    ppg_sampling_rate: float = Field(125.0, description="PPG采样率（Hz）")
+    ecg_sampling_rate: float = Field(250.0, description="ECG采样率（Hz）")
+
+    # 算法类型选择（必填）
+    algorithm_type: str = Field(..., description="算法类型（必填）：目前仅支持 'hr_based'（心率基准算法）")
+
+    # 心率基准算法参数（心率基准算法必需）
+    sbp_base: int = Field(..., description="基准收缩压（mmHg，心率基准算法必需，建议范围90-180）")
+    dbp_base: int = Field(..., description="基准舒张压（mmHg，心率基准算法必需，建议范围60-120）")
+    hr_base: Optional[int] = Field(None, description="心率基准值（bpm，建议范围30-180，首次使用必填）")
+
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+class HRListData(BaseModel):
+    """心率列表数据"""
+    start_time: int = Field(..., description="开始时间（Unix时间戳，毫秒）")
+    list: List[int] = Field(..., min_items=1, description="心率列表（可变长度，根据实际测量数据，每个值范围40-180次/分钟）")
+    time_interval: int = Field(5, description="测量间隔（分钟，默认5分钟）")
+
+
+class BPBatchRequest(BaseModel):
+    """血压批量预测请求"""
+    user_id: str = Field(..., description="用户ID（必填）")
+
+    # 基础数据（可选）
+    age: Optional[int] = Field(None, description="年龄（岁，可选，建议范围18-100）")
+    sex: Optional[int] = Field(None, description="性别（0=女，1=男，可选）")
+    height: Optional[float] = Field(None, description="身高（cm，可选，建议范围100-250）")
+    weight: Optional[float] = Field(None, description="体重（kg，可选，建议范围30-200）")
+    waist: Optional[float] = Field(None, description="腰围（cm，可选，建议范围50-150）")
+
+    # 心率列表数据（必填）
+    hr_list: HRListData = Field(..., description="心率列表数据")
+
+    # 算法类型选择（必填）
+    algorithm_type: str = Field(..., description="算法类型（必填）：目前仅支持 'hr_based'（心率基准算法）")
+
+    # 心率基准算法参数（心率基准算法必需）
+    sbp_base: int = Field(..., description="基准收缩压（mmHg，心率基准算法必需，建议范围90-180）")
+    dbp_base: int = Field(..., description="基准舒张压（mmHg，心率基准算法必需，建议范围60-120）")
+    hr_base: Optional[int] = Field(None, description="心率基准值（bpm，建议范围30-180，首次使用必填）")
+
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+# 响应模型
+class BPResponse(BaseModel):
+    """血压预测响应"""
+    sbp: float = Field(..., description="收缩压（mmHg）")
+    dbp: float = Field(..., description="舒张压（mmHg）")
+    confidence: float = Field(..., description="置信度（0-1）")
+    risk_level: str = Field(..., description="风险等级")
+    category: str = Field(..., description="血压分类")
+    bmi: float = Field(..., description="BMI指数")
+    algorithm_version: str = Field(..., description="使用的算法版本")
+    features: dict = Field(default_factory=dict, description="提取的特征")
+    error_message: str = Field("", description="错误信息")
+    model_loaded: bool = Field(False, description="模型是否已加载")
+
+
+class BPBatchItem(BaseModel):
+    """批量预测结果项"""
+    timestamp: int = Field(..., description="时间戳（Unix时间戳，毫秒）")
+    hr: int = Field(..., description="心率（次/分钟）")
+    sbp: float = Field(..., description="收缩压（mmHg）")
+    dbp: float = Field(..., description="舒张压（mmHg）")
+    confidence: float = Field(..., description="置信度（0-1）")
+    risk_level: str = Field(..., description="风险等级")
+    category: str = Field(..., description="血压分类")
+
+
+class BPBatchResponse(BaseModel):
+    """血压批量预测响应"""
+    user_id: str = Field(..., description="用户ID")
+    total_count: int = Field(..., description="总数据量")
+    success_count: int = Field(..., description="成功预测数量")
+    failed_count: int = Field(..., description="失败数量")
+    algorithm_version: str = Field(..., description="使用的算法版本")
+    results: List[BPBatchItem] = Field(..., description="预测结果列表")
+    error_message: str = Field("", description="错误信息")
+    model_loaded: bool = Field(False, description="模型是否已加载")
+
+
+# ----- 体温/身体异常监测 API -----
+class TemperatureAssessRequest(BaseModel):
+    """体温/身体异常单次评估请求"""
+    user_id: str = Field(..., description="用户ID（必填）")
+    temp_wrist: Optional[float] = Field(None, description="体表/手腕温度（°C）")
+    temp_env: Optional[float] = Field(None, description="环境温度（°C），可选")
+    hr_rest: Optional[int] = Field(None, description="静息心率（bpm）")
+    hrv_rmssd: Optional[float] = Field(None, description="HRV RMSSD（可选）")
+    is_rest: bool = Field(True, description="是否静息状态")
+    is_sleep: bool = Field(False, description="是否睡眠状态")
+    timestamp: Optional[float] = Field(None, description="时间戳（秒或毫秒）")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+class TemperatureAssessResponse(BaseModel):
+    """体温/身体异常单次评估响应"""
+    baseline_ready: bool = Field(..., description="个人基线是否就绪")
+    health_score: float = Field(..., description="健康异常评分（Z-score 组合）")
+    z_temp: float = Field(0.0, description="体温 Z-score")
+    z_hr: float = Field(0.0, description="静息心率 Z-score")
+    z_diff: float = Field(0.0, description="体表-环境温差 Z-score")
+    alert_triggered: bool = Field(..., description="是否触发身体异常预警")
+    alert_level: str = Field(..., description="预警等级：normal / abnormal")
+    message: str = Field(..., description="建议文案（合规表述）")
+    condition_flags: dict = Field(default_factory=dict, description="触发的条件")
+    conditions_met: int = Field(0, description="满足的规则条数（2/3 即触发）")
+    baseline: dict = Field(default_factory=dict, description="基线摘要")
+    error_message: str = Field("", description="错误信息")
+
+
+class TemperaturePoint(BaseModel):
+    """体温批量评估单点"""
+    timestamp: Optional[float] = Field(None, description="时间戳（秒或毫秒）")
+    temp_wrist: Optional[float] = Field(None, description="体表温度（°C）")
+    temp_env: Optional[float] = Field(None, description="环境温度（°C）")
+    hr_rest: Optional[int] = Field(None, description="静息心率（bpm）")
+    is_rest: bool = Field(True, description="是否静息")
+    is_sleep: bool = Field(False, description="是否睡眠")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+class TemperatureBatchRequest(BaseModel):
+    """体温/身体异常批量评估请求"""
+    user_id: str = Field(..., description="用户ID（必填）")
+    points: List[TemperaturePoint] = Field(..., min_items=1, description="数据点列表")
+    dev_id: Optional[str] = Field(None, description="设备ID（可选）")
+
+
+class TemperatureBatchResponse(BaseModel):
+    """体温/身体异常批量评估响应"""
+    baseline_ready: bool = Field(..., description="个人基线是否就绪")
+    total_count: int = Field(..., description="总数据量")
+    results: List[dict] = Field(..., description="每点评估结果列表")
+    alert_triggered_any: bool = Field(False, description="是否存在任一点触发预警")
+    error_message: str = Field("", description="错误信息")
+
+
+# ----- 实时运动状态 API -----
+class MotionStatusRequest(BaseModel):
+    device_id: str = Field(..., description="设备MongoID（24位hex）")
+    window_minutes: int = Field(10, description="滑窗分钟数")
+    is_sleep: bool = Field(False, description="睡眠事实（上游判定/门禁）")
+    wear_state: int = Field(0, description="佩戴状态：0未佩戴，其它视为已佩戴")
+    spm: float = Field(0.0, description="步频 Steps Per Minute")
+    avg_hr: float = Field(0.0, description="滑窗平均心率")
+    speed_kmh: float = Field(0.0, description="滑窗速度（km/h，若无GPS可为0）")
+    delta_steps: int = Field(0, description="滑窗步数差（累计差）")
+    duration_minutes: float = Field(0.0, description="实际参与计算的时间跨度（分钟）")
+    step_points: int = Field(0, description="步数点数")
+    hr_points: int = Field(0, description="心率点数")
+    gps_points: int = Field(0, description="定位点数")
+
+
+class MotionStatusResponse(BaseModel):
+    status: str = Field(..., description="sleeping/off_wrist/running/walking/automotive/still/unknown")
+    confidence: float = Field(..., description="置信度 0~1")
+    reason: str = Field("", description="命中规则说明")
+    features: dict = Field(default_factory=dict, description="关键特征值")
+
+
+# ----- 成就评估 API（最小可用）-----
+class AchievementEvaluateDayStep(BaseModel):
+    day: str = Field(..., description="统计日期 YYYY-MM-DD")
+    last_step: int = Field(0, description="当日最后累计步数（device_record day summary）")
+
+
+class AchievementEvaluateRequest(BaseModel):
+    tenant_id: Optional[int] = Field(None, description="租户ID（可选，回显/打点）")
+    user_id: str = Field(..., description="用户ID（建议为数值字符串，回显/打点）")
+    device_sn: Optional[str] = Field(None, description="设备SN（可选）")
+    stat_date: str = Field(..., description="统计日期 YYYY-MM-DD（一般为今天）")
+    last_3d_steps: List[AchievementEvaluateDayStep] = Field(default_factory=list, description="最近3天步数摘要（含今天）")
+    sleep_hours: float = Field(0.0, description="stat_date 对应 sleepv2 总时长（小时）")
+
+
+class AchievementAwardBadge(BaseModel):
+    badge_key: str = Field(..., description="要发放的 badge_key")
+    meta: dict = Field(default_factory=dict, description="可选：勋章发放证据/上下文")
+
+
+class AchievementAwardPoints(BaseModel):
+    points: int = Field(..., description="要发放的积分（可正可负，当前仅正）")
+    kind: str = Field("achievement_points", description="积分类型")
+    source_type: str = Field("achievement_algo", description="积分来源类型")
+    source_id: str = Field(..., description="来源唯一ID（用于幂等）")
+    meta: dict = Field(default_factory=dict, description="可选：积分发放证据/上下文")
+
+
+class AchievementEvaluateResponse(BaseModel):
+    ok: bool = Field(True, description="是否成功")
+    algo_version: str = Field("achv-engine-v0", description="算法版本")
+    award_badges: List[AchievementAwardBadge] = Field(default_factory=list, description="建议发放的勋章列表")
+    award_points: List[AchievementAwardPoints] = Field(default_factory=list, description="建议发放的积分列表")
+    details: dict = Field(default_factory=dict, description="调试明细")
+
+
+# ----- PPG 洛伦兹散点图 API -----
+class LorentzRequest(BaseModel):
+    """洛伦兹散点图请求"""
+    ppi: List[float] = Field(..., min_length=3, description="PPI 间期列表（毫秒），至少 3 个点")
+
+
+class LorentzResponse(BaseModel):
+    """洛伦兹散点图响应"""
+    ppg_lorentz_heat2: dict = Field(..., description="X=RR(n)(ms), Y=RR(n+1)(ms)")
+    ppg_lorentz_heat3: dict = Field(..., description="X=RR(n)(ms), Y=RR(n+2)(ms)")
+    sd1_ms: Optional[float] = Field(None, description="SD1（短期变异性，ms）")
+    sd2_ms: Optional[float] = Field(None, description="SD2（长期变异性，ms）")
+    sd1_sd2_ratio: Optional[float] = Field(None, description="SD1/SD2 比值")
+    error_message: str = Field("", description="错误信息")
+
+
+class RRGeometryRequest(BaseModel):
+    """RR 几何域请求"""
+    ppi: List[float] = Field(..., min_length=3, description="RR/PPI 间期列表（ms），至少 3 个点")
+
+
+class RRGeometryPoint(BaseModel):
+    x_ms: float = Field(..., description="RR(n)，单位 ms")
+    y_ms: float = Field(..., description="RR(n+1)，单位 ms")
+
+
+class RRGeometryResponse(BaseModel):
+    """RR 几何域响应（Poincare/Lorentz）"""
+    points: List[RRGeometryPoint] = Field(default_factory=list, description="散点集合（单位 ms）")
+    sd1_ms: Optional[float] = Field(None, description="SD1（短期变异性，ms）")
+    sd2_ms: Optional[float] = Field(None, description="SD2（长期变异性，ms）")
+    sd1_sd2_ratio: Optional[float] = Field(None, description="SD1/SD2 比值")
+    unit: str = Field("ms", description="单位（固定 ms）")
+    debug_info: dict = Field(default_factory=dict, description="调试信息（含 outlier_ratio）")
+    error_message: str = Field("", description="错误信息")
+
+
+# ----- PPG bigdata.raw 解码（时域点列，非洛伦兹） -----
+class ParseBigdataRawRequest(BaseModel):
+    """解析 MongoDB device_rd_bigdata.bigdata.raw（base64+gzip .proppg）"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    max_points: Optional[int] = Field(
+        None,
+        ge=1,
+        description="返回点数上限；超过则对当前窗口做等距降采样",
+    )
+    start_idx: Optional[int] = Field(None, ge=0, description="截取下标起点（含），等价 ppg[start:end]")
+    end_idx: Optional[int] = Field(None, ge=0, description="截取下标终点（不含）；默认到序列末尾")
+    fs_hz: Optional[float] = Field(125.0, description="采样率（Hz）说明/回显，不参与解码")
+    include_timestamps: bool = Field(
+        True,
+        description="是否在响应中返回与 ppg 等长的 timestamps（降采样后与 ppg 对齐）",
+    )
+
+
+class ParseBigdataRawResponse(BaseModel):
+    """PPG 时域解析结果"""
+    ok: bool = Field(True, description="是否解析成功（HTTP 4xx 时通常无 body 或另有 detail）")
+    ppg: List[int] = Field(default_factory=list, description="PPG 整型采样序列（截断/降采样后）")
+    timestamps: Optional[List[int]] = Field(
+        None,
+        description="与 ppg 对齐的时间戳列表；include_timestamps=False 时为 null",
+    )
+    n_total: int = Field(0, description="解码并对齐长度后的总采样数（应用 slice 前）")
+    n_returned: int = Field(0, description="本次响应实际返回的点数")
+    fs_hz: Optional[float] = Field(None, description="回显请求中的 fs_hz")
+    error_message: str = Field("", description="预留；成功时为空")
+
+
+class PPGSpo2ProxyFromRawRequest(BaseModel):
+    """单通道 PPG SpO2 趋势估计请求（来自 bigdata.raw）"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+    sampling_rate: int = Field(125, ge=25, le=1000, description="采样率（Hz）")
+
+
+class PPGSpo2ProxyFromRawResponse(BaseModel):
+    """单通道 PPG SpO2 趋势估计响应"""
+    record_id: Optional[str] = Field(None, description="记录ID（回显）")
+    spo2_proxy_avg: float = Field(0.0, description="加权平均 SpO2 代理值")
+    spo2_proxy_min: float = Field(0.0, description="窗口最小值")
+    spo2_proxy_max: float = Field(0.0, description="窗口最大值")
+    confidence: float = Field(0.0, description="整体置信度 0~1")
+    status: str = Field(..., description="ok/low_perfusion/motion_artifact/insufficient_data/unavailable")
+    reason: str = Field("", description="状态说明")
+    window_count: int = Field(0, description="估计窗口数量")
+    sample_count: int = Field(0, description="输入采样点数")
+    medical_disclaimer: str = Field(..., description="非医疗免责声明")
+    non_medical: bool = Field(True, description="固定 true")
+    algo_version: str = Field("", description="算法版本")
+    error_message: str = Field("", description="错误信息")
+
+
+class PPGSpo2ProxySeriesFromRawRequest(BaseModel):
+    """解析 raw，输出与 PPG（可截断/降采样后）等长的逐点 spo2_proxy（与 parse_bigdata_raw 相同切片参数）"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+    sampling_rate: int = Field(125, ge=25, le=1000, description="采样率（Hz）")
+    max_points: Optional[int] = Field(
+        None,
+        ge=1,
+        description="返回点数上限；超过则对当前窗口做等距降采样（ppg、timestamps、spo2_proxy 同步）",
+    )
+    start_idx: Optional[int] = Field(None, ge=0, description="截取下标起点（含）")
+    end_idx: Optional[int] = Field(None, ge=0, description="截取下标终点（不含）")
+    fs_hz: Optional[float] = Field(125.0, description="采样率（Hz）说明/回显，不参与解码")
+    include_timestamps: bool = Field(
+        True,
+        description="是否在响应中返回与 ppg 等长的 timestamps",
+    )
+
+
+class PPGSpo2ProxySeriesFromRawResponse(BaseModel):
+    """逐点 PPG + 同长度 spo2_proxy（无窗口覆盖处为 null）"""
+    ok: bool = Field(True, description="解析与估计流程是否完成")
+    record_id: Optional[str] = Field(None, description="记录ID（回显）")
+    ppg: List[int] = Field(default_factory=list, description="整型 PPG 采样（截断/降采样后）")
+    timestamps: Optional[List[int]] = Field(
+        None,
+        description="与 ppg 等长；include_timestamps=False 时为 null",
+    )
+    spo2_proxy: List[Optional[float]] = Field(
+        default_factory=list,
+        description="与 ppg 等长的逐点 SpO2 代理；重叠窗口按置信度加权融合，无覆盖为 null",
+    )
+    spo2_proxy_avg: float = Field(0.0, description="窗口级加权平均（与 proxy-from-raw 一致）")
+    spo2_proxy_min: float = Field(0.0, description="窗口最小值")
+    spo2_proxy_max: float = Field(0.0, description="窗口最大值")
+    confidence: float = Field(0.0, description="窗口置信度平均")
+    status: str = Field("unavailable", description="汇总状态")
+    reason: str = Field("", description="状态说明")
+    window_count: int = Field(0, description="滑动窗口数")
+    sample_count: int = Field(0, description="解码后总采样数（切片前，等于 n_total）")
+    n_total: int = Field(0, description="解码并对齐后的总采样数（应用 slice 前）")
+    n_returned: int = Field(0, description="本次响应实际返回的点数")
+    fs_hz: Optional[float] = Field(None, description="回显请求中的 fs_hz")
+    medical_disclaimer: str = Field("", description="非医疗免责声明")
+    non_medical: bool = Field(True, description="固定 true")
+    algo_version: str = Field("", description="算法版本")
+    error_message: str = Field("", description="异常信息；成功为空")
+
+
+class PPGHRVFromRawRequest(BaseModel):
+    """PPG HRV 请求：raw -> 解析/滤波/PPI -> HRV 指标。"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+    sampling_rate: int = Field(125, description="采样率（Hz），默认 125")
+    max_points: Optional[int] = Field(
+        50000,
+        ge=1,
+        description="最大处理点数（超限将等距降采样；默认 50000）",
+    )
+    start_idx: Optional[int] = Field(None, ge=0, description="截取下标起点（含）")
+    end_idx: Optional[int] = Field(None, ge=0, description="截取下标终点（不含）")
+    include_ppi: bool = Field(False, description="是否回传 ppi_ms（调试用，数据量较大）")
+    persist_hrv_fact_user_id: Optional[str] = Field(
+        None,
+        description=(
+            "可选：用户 Uuid 24位hex；当写库已开启（ALGO_ENGINE_PERSIST_ENABLED 或 HRV_FACT_PERSIST_ON_FROM_RAW）"
+            "且本请求非 rejected 时，写入 HRV_FACT_MONGO_COLLECTION（与 from-raw 同口径的 rmssd/total_power 等）"
+        ),
+    )
+
+
+class PPGHRVFromRawResponse(BaseModel):
+    """PPG HRV 响应。"""
+    status: str = Field(..., description="ok/rejected/quality_low")
+    reason: str = Field("", description="状态说明")
+    error_code: str = Field("", description="标准错误码")
+    error_message: str = Field("", description="错误信息")
+    warning: str = Field("", description="告警信息")
+    record_id: Optional[str] = Field(None, description="记录ID（回显）")
+    sampling_rate: int = Field(0, description="采样率（Hz）")
+    point_count: int = Field(0, description="参与计算的 PPG 点数（切片后）")
+    n_total: int = Field(0, description="切片前总点数")
+    n_returned: int = Field(0, description="切片后点数")
+    ppi_count: int = Field(0, description="PPI 点数")
+    ppi_ms: Optional[List[float]] = Field(None, description="PPI 间期（毫秒）")
+    signal_quality_score: float = Field(0.0, description="信号质量评分 0~1")
+    time_domain: dict = Field(default_factory=dict, description="时域指标")
+    frequency_domain: dict = Field(default_factory=dict, description="频域指标")
+    nonlinear: dict = Field(default_factory=dict, description="非线性指标")
+    debug_info: dict = Field(default_factory=dict, description="调试统计信息")
+    is_medical_grade: bool = Field(False, description="固定 false")
+    non_medical: bool = Field(True, description="固定 true")
+    disclaimer: str = Field("", description="免责声明")
+    algo_version: str = Field("", description="算法版本")
+
+
+def _ppg_rhythm_default_max_points() -> int:
+    return int(config.PPG_RHYTHM_FROM_RAW_DEFAULT_MAX_POINTS)
+
+
+def _ppg_rhythm_default_include_ppi() -> bool:
+    return bool(config.PPG_RHYTHM_FROM_RAW_DEFAULT_INCLUDE_PPI)
+
+
+def _ppg_rhythm_default_cleaned_ppg_max_points() -> int:
+    return int(config.PPG_RHYTHM_FROM_RAW_DEFAULT_CLEANED_PPG_MAX_POINTS)
+
+
+def _ppg_rhythm_default_include_lorentz_sd() -> bool:
+    return bool(config.PPG_RHYTHM_FROM_RAW_DEFAULT_INCLUDE_LORENTZ_SD)
+
+
+class PPGRhythmFromRawRequest(BaseModel):
+    """PPG 心律+洛伦兹+清洗展示：raw → 解析/质量 → PPI → classify_rhythm + Lorentz。"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+    sampling_rate: int = Field(125, description="采样率（Hz），默认 125")
+    max_points: int = Field(
+        default_factory=_ppg_rhythm_default_max_points,
+        ge=1,
+        description=(
+            "最大处理点数（超限将等距降采样）；默认来自配置 "
+            "PPG_RHYTHM_FROM_RAW_DEFAULT_MAX_POINTS（未设置时为 50000）"
+        ),
+    )
+    start_idx: Optional[int] = Field(None, ge=0, description="截取下标起点（含）")
+    end_idx: Optional[int] = Field(None, ge=0, description="截取下标终点（不含）")
+    include_ppi: bool = Field(
+        default_factory=_ppg_rhythm_default_include_ppi,
+        description=(
+            "是否回传 ppi_ms；默认来自配置 PPG_RHYTHM_FROM_RAW_DEFAULT_INCLUDE_PPI（未设置时为 false）"
+        ),
+    )
+    cleaned_ppg_max_points: int = Field(
+        default_factory=_ppg_rhythm_default_cleaned_ppg_max_points,
+        ge=0,
+        description=(
+            "清洗后 PPG 降采样最大点数，0 表示不返回 cleaned_ppg；默认来自配置 "
+            "PPG_RHYTHM_FROM_RAW_DEFAULT_CLEANED_PPG_MAX_POINTS（未设置时为 8000）"
+        ),
+    )
+    include_lorentz_sd: bool = Field(
+        default_factory=_ppg_rhythm_default_include_lorentz_sd,
+        description=(
+            "是否计算 SD1/SD2；默认来自配置 PPG_RHYTHM_FROM_RAW_DEFAULT_INCLUDE_LORENTZ_SD（未设置时为 true）"
+        ),
+    )
+
+
+class PPGRhythmFromRawResponse(BaseModel):
+    """PPG 心律+洛伦兹 响应；status/reason 与 ``/api/ppg/hrv/from-raw`` 风格对齐。"""
+    status: str = Field(..., description="ok/rejected")
+    reason: str = Field("", description="状态说明（拒绝时同 error_message）")
+    error_code: str = Field("", description="标准错误码")
+    error_message: str = Field("", description="错误信息")
+    record_id: Optional[str] = Field(None, description="记录ID（回显）")
+    sampling_rate: int = Field(0, description="采样率（Hz）")
+    n_total: int = Field(0, description="切片前总点数")
+    n_returned: int = Field(0, description="切片后参与分析的 PPG 点数")
+    rhythm: dict = Field(default_factory=dict, description="classify_rhythm：type_code / diagnosis_*")
+    lorentz: dict = Field(default_factory=dict, description="heat2/heat3，键为 heat2、heat3")
+    quality: dict = Field(default_factory=dict, description="assess_ppg_quality 摘要")
+    statistics: dict = Field(default_factory=dict, description="ppi_count、duration_seconds、mean_heart_rate 等")
+    cleaned_ppg: List[float] = Field(default_factory=list, description="预处理+降采样后的展示用波形")
+    cleaned_ppg_sample_step: int = Field(1, description="相对清洗全序列的取样步长（>1 表示已降采样）")
+    ppi_ms: Optional[List[float]] = Field(None, description="PPI 间期（毫秒），仅 include_ppi 时返回")
+    sd1_ms: Optional[float] = Field(None, description="Poincaré SD1（ms）")
+    sd2_ms: Optional[float] = Field(None, description="Poincaré SD2（ms）")
+    sd1_sd2_ratio: Optional[float] = Field(None, description="SD1/SD2")
+    rhythm_primary_source: str = Field(
+        "track_a_lorentz",
+        description="下游权威轨：track_a_lorentz / track_b_route_b（配置切换）",
+    )
+    route_b_degraded: bool = Field(
+        True,
+        description="轨 B 未启用、失败或缺 ACC 对齐时 true；仅轨 A 可用",
+    )
+    window_policy_used: str = Field(
+        "end_aligned",
+        description="短窗策略：end_aligned / device_segment / best_quality",
+    )
+    rhythm_route_b: Optional[Dict[str, Any]] = Field(
+        None,
+        description="TS 路线 B：conclusion / engine_version / pulse_source / acc_synthetic 等",
+    )
+    non_medical: bool = Field(True, description="固定 true")
+    disclaimer: str = Field("", description="免责声明")
+    algo_version: str = Field("", description="算法版本")
+
+
+class PPGHRVFullReportRequest(BaseModel):
+    """PPG 综合报告请求：raw -> HRV + RR几何域 + DeltaRR时间散点 + SpO2 proxy。"""
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw 一致的 base64(gzip) 字符串")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+    sampling_rate: int = Field(125, description="采样率（Hz），默认 125")
+    max_points: Optional[int] = Field(
+        50000,
+        ge=1,
+        description="最大处理点数（超限将等距降采样；默认 50000）",
+    )
+    start_idx: Optional[int] = Field(None, ge=0, description="截取下标起点（含）")
+    end_idx: Optional[int] = Field(None, ge=0, description="截取下标终点（不含）")
+    include_ppi: bool = Field(False, description="是否回传 ppi_ms（调试用，数据量较大）")
+
+
+class PPGHRVFullReportResponse(BaseModel):
+    """PPG 综合报告响应。"""
+    status: str = Field(..., description="ok/rejected/quality_low")
+    reason: str = Field("", description="状态说明")
+    error_code: str = Field("", description="标准错误码")
+    error_message: str = Field("", description="错误信息")
+    warning: str = Field("", description="告警信息")
+    record_id: Optional[str] = Field(None, description="记录ID（回显）")
+    sampling_rate: int = Field(0, description="采样率（Hz）")
+    summary: dict = Field(default_factory=dict, description="面板摘要")
+    rr_geometry: dict = Field(default_factory=dict, description="RR 几何域指标与散点")
+    timeline: dict = Field(default_factory=dict, description="时间轴数据（DeltaRR + 状态）")
+    spo2_proxy: dict = Field(default_factory=dict, description="SpO2 代理汇总")
+    quality: dict = Field(default_factory=dict, description="质量指标摘要")
+    chart_semantic: dict = Field(default_factory=dict, description="图层语义定义，防前端误用")
+    ppi_ms: Optional[List[float]] = Field(None, description="PPI 间期（毫秒）")
+    non_medical: bool = Field(True, description="固定 true")
+    disclaimer: str = Field("", description="免责声明")
+    algo_version: str = Field("", description="算法版本")
+
+
+class PPGHRVFullReportDailyRequest(BaseModel):
+    """按天整晚多段聚合请求（Go 业务层排队触发）。"""
+    device_id: str = Field(..., min_length=1, description="设备ID（devid）")
+    stat_date: str = Field(..., description="统计日期 YYYY-MM-DD，匹配 recordtime")
+    sampling_rate: int = Field(125, description="采样率（Hz），默认 125")
+    max_points: int = Field(300000, ge=1, description="聚合后最大点数上限")
+    include_ppg: bool = Field(True, description="是否返回 PPG 图层")
+    include_spo2: bool = Field(True, description="是否返回 SpO2 图层")
+    include_lorentz: bool = Field(True, description="是否返回洛伦兹图层")
+    include_rr: bool = Field(True, description="是否返回 RR 图层")
+    include_ppi: bool = Field(False, description="是否回传原始 ppi_ms（调试）")
+
+
+class PPGHRVFullReportDailyResponse(BaseModel):
+    """按天整晚多段聚合响应。"""
+    status: str = Field(..., description="ok/rejected/empty_data")
+    reason: str = Field("", description="状态说明")
+    error_code: str = Field("", description="标准错误码")
+    error_message: str = Field("", description="错误详情")
+    device_id: str = Field("", description="设备ID回显")
+    stat_date: str = Field("", description="统计日期回显")
+    window: dict = Field(default_factory=dict, description="day_start_ts/day_end_ts")
+    is_sleep: bool = Field(False, description="是否有 sleepv2 睡眠记录")
+    ppg_series: dict = Field(default_factory=dict, description="PPG 时间序列（X/Y）")
+    rr_series: dict = Field(default_factory=dict, description="RR/DeltaRR 时间序列与异常区间")
+    lorentz: dict = Field(default_factory=dict, description="洛伦兹分桶与指标")
+    spo2_series: dict = Field(default_factory=dict, description="SpO2 时间序列")
+    quality_summary: dict = Field(default_factory=dict, description="质量摘要")
+    ppi_ms: Optional[List[float]] = Field(None, description="PPI 间期（调试）")
+    non_medical: bool = Field(True, description="固定 true")
+    disclaimer: str = Field("Result is for wellness reference only.", description="免责声明")
+    algo_version: str = Field("ppg_hrv_daily_v1", description="算法版本")
+
+
+class WindowHealthAggregateRequest(BaseModel):
+    """30分钟轮询场景：输入1分钟 raw（PPG+ACC），PPG优先，PPG缺失时回退 ECG-RR。"""
+    raw: str = Field(..., min_length=1, description="1分钟窗口的 bigdata.raw（base64+gzip .proppg）")
+    sampling_rate_ppg: int = Field(125, ge=20, le=1000, description="PPG 采样率（Hz）")
+    ecg_rr_ms: Optional[List[float]] = Field(None, description="ECG RR间期（ms），仅在 PPG 不可用时作为回退输入")
+    rolling_rr_5min_ms: Optional[List[float]] = Field(None, description="5分钟滚动窗口 RR（ms），用于稳态频域特征")
+    rolling_rr_30min_ms: Optional[List[float]] = Field(None, description="30分钟滚动窗口 RR（ms），用于长窗特征")
+    baseline: Dict[str, Any] = Field(default_factory=dict, description="基准值输入，如 rmssd_ref/total_power_ref/baseline_version")
+    record_id: Optional[str] = Field(None, description="记录ID（可选，回显）")
+    window_minutes: int = Field(1, description="当前请求窗口长度（分钟，默认1）")
+    poll_interval_minutes: int = Field(30, description="调度周期（分钟，默认30）")
+    persist_fatigue_user_id: Optional[str] = Field(
+        None,
+        description="可选：用户 Uuid 24位hex；写库开启（ALGO_ENGINE_PERSIST_ENABLED 或 FATIGUE_RESULT_PERSIST_ON_EVALUATE）且 ok 时写入疲劳结果表",
+    )
+
+
+class InternalAggregateLatestByUserRequest(BaseModel):
+    """内网：按用户取 device_rd_bigdata 最新一条 PPG_PACK raw 后跑 aggregate-window。"""
+    uid: str = Field(..., min_length=1, description="User.Uuid 的 24 位 hex")
+    devid: Optional[str] = Field(None, description="可选设备 Device.Uuid hex，传入则限定该设备")
+    category: int = Field(
+        254,
+        description="默认 254(PPG_PACK)；传 254 时查询等价于 category∈{254,255} 以兼容写入 255(PPG) 的现网数据",
+    )
+    baseline: Dict[str, Any] = Field(default_factory=dict, description="透传窗口聚合 baseline")
+    sampling_rate_ppg: int = Field(125, ge=20, le=1000, description="PPG 采样率 Hz")
+
+    @field_validator("baseline", mode="before")
+    @classmethod
+    def _baseline_null_as_empty(cls, v: Any) -> Any:
+        """Go/Admin 常发 baseline:null，否则 Pydantic 对 Dict 校验会 422。"""
+        if v is None:
+            return {}
+        return v
+
+
+class FatigueEvaluateRequest(BaseModel):
+    """
+    疲劳度 fatigue_v1：输入与窗口聚合 ``baseline`` + HRV 输出的 RMSSD/total_power 对齐。
+    ``total_power`` / ``total_power_ref`` 须与同版本 ``PPGHRVService`` 频域 ``total_power`` 定义一致。
+    """
+
+    rmssd_ms: float = Field(..., description="当前窗口 RMSSD（ms），来自 HRV 时域")
+    total_power: float = Field(..., description="当前窗口 HRV 频域 total_power，须与 ref 同量纲")
+    baseline: Dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "可选：rmssd_ref/total_power_ref 个人基准；age/sex 用于无 rmssd_ref 时冷启动常模。"
+            "返回 fatigue.level：rest/low/medium/high；其中 high 表示疲劳分高（偏累），非高质量。"
+        ),
+    )
+    persist_user_id: Optional[str] = Field(
+        None,
+        description="可选：用户 Uuid 24位hex；写库开启（ALGO_ENGINE_PERSIST_ENABLED 或 FATIGUE_RESULT_PERSIST_ON_EVALUATE）时将本次疲劳结果写入 Mongo",
+    )
+    persist_record_id: Optional[str] = Field(
+        None,
+        description="可选：与业务记录对齐的 record_id，一并写入疲劳结果表",
+    )
+
+    @field_validator("baseline", mode="before")
+    @classmethod
+    def _fatigue_baseline_null_as_empty(cls, v: Any) -> Any:
+        if v is None:
+            return {}
+        return v
+
+
+class FatigueEvaluateResponse(BaseModel):
+    """与 ``scores.fatigue`` 同构的疲劳子结果 + 元信息。"""
+
+    fatigue: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="fatigue_v1：value/level/flags/components/score_version",
+    )
+    algo_version: str = Field("fatigue_engine_v1", description="疲劳引擎封装版本")
+    disclaimer: str = Field(
+        "Result is for wellness reference only, not a medical diagnosis.",
+        description="非医疗诊断免责声明",
+    )
+
+
+class StressEvaluateRequest(BaseModel):
+    """
+    stress_v1：与 ``POST /api/ppg/health/aggregate-window`` 的 ``scores.stress`` 同构。
+    入参须与同一次 HRV 管道一致（通常来自 ``POST /api/ppg/hrv/from-raw`` 且 ``include_ppi: true``）。
+    """
+
+    ppi_ms: List[float] = Field(
+        ...,
+        min_length=3,
+        description="PPI 间期序列（毫秒），与 HRV 输出的 ppi_ms 一致；内部会再做 _clean_rr",
+    )
+    sdnn_ms: float = Field(
+        ...,
+        description="时域 SDNN（毫秒），与 time_domain.sdnn 或 time_domain.sdnn_ms 对齐",
+    )
+    lf_hf_ratio: float = Field(
+        ...,
+        gt=0.0,
+        description="频域 LF/HF，须 >0（与 frequency_domain.lf_hf_ratio 一致）；为 0 时请改用 POST /api/stress/evaluate-from-raw",
+    )
+
+
+class StressEvaluateResponse(BaseModel):
+    """与 ``scores.stress`` 同构的压力子结果 + 元信息。"""
+
+    stress: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="stress_v1：value/level/components/score_version",
+    )
+    algo_version: str = Field("stress_engine_v1", description="压力 HTTP 封装版本")
+    disclaimer: str = Field(
+        "Result is for wellness reference only, not a medical diagnosis.",
+        description="非医疗诊断免责声明",
+    )
+
+
+class StressEvaluateFromRawRequest(BaseModel):
+    """
+    单跳压力：传入与 ``aggregate-window`` 相同的 ``raw``（base64+gzip .proppg），
+    服务端内完成解析 / HRV / ``stress_v1``，返回 ``scores.stress`` 及窗口状态。
+    """
+
+    raw: str = Field(..., min_length=1, description="与 bigdata.raw / aggregate-window 一致的 base64(gzip) 字符串")
+    sampling_rate_ppg: int = Field(125, ge=20, le=1000, description="PPG 采样率 Hz")
+    ecg_rr_ms: Optional[List[float]] = Field(None, description="ECG RR（ms），PPG 不可用时回退，与 aggregate-window 一致")
+    rolling_rr_5min_ms: Optional[List[float]] = Field(None, description="可选 5min 滚动 RR，与 aggregate-window 一致")
+    rolling_rr_30min_ms: Optional[List[float]] = Field(None, description="可选 30min 滚动 RR，与 aggregate-window 一致")
+    baseline: Dict[str, Any] = Field(default_factory=dict, description="透传窗口 baseline（压力分项不依赖，与 aggregate-window 对齐）")
+    record_id: Optional[str] = Field(None, description="可选记录 ID，回显")
+
+    @field_validator("baseline", mode="before")
+    @classmethod
+    def _stress_from_raw_baseline_null_as_empty(cls, v: Any) -> Any:
+        if v is None:
+            return {}
+        return v
+
+
+class StressEvaluateFromRawResponse(BaseModel):
+    """单跳 raw → 压力 + 窗口状态（与 aggregate-window 子集对齐）。"""
+
+    ok: bool = Field(False, description="是否计算成功（与 window_health 一致）")
+    window_status: str = Field("INVALID", description="VALID/LOW_QUALITY/INVALID")
+    window_reason: str = Field("", description="窗口原因枚举")
+    record_id: Optional[str] = Field(None, description="请求回显")
+    signal_quality_score: float = Field(0.0, description="0~100 信号质量分")
+    stress: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="ok 时与 scores.stress 同构；失败时为空对象",
+    )
+    error_message: str = Field("", description="失败时的说明")
+    algo_version: str = Field("window_health_v1", description="窗口健康算法版本")
+    score_version: str = Field("scores_v1", description="scores 版本")
+    baseline_version: str = Field("none", description="baseline 版本回显")
+    disclaimer: str = Field(
+        "Result is for wellness reference only, not a medical diagnosis.",
+        description="非医疗诊断免责声明",
+    )
+
+
+class FatigueBaselineSuggestRequest(BaseModel):
+    """内网：按用户 HRV 事实行聚合中位数基线（与 fatigue / aggregate-window 透传字段一致）。"""
+
+    user_id: str = Field(..., min_length=24, max_length=24, description="用户 Uuid 24位hex")
+    min_samples: int = Field(3, ge=1, le=500)
+    min_signal_quality_score: float = Field(0.0, ge=0.0, le=1.0)
+    include_quality_low: bool = Field(False, description="为 true 时纳入 status=quality_low 的事实")
+    lookback_limit: int = Field(200, ge=10, le=2000, description="自新到旧最多取多少条事实参与统计")
+
+    @field_validator("user_id")
+    @classmethod
+    def _user_id_hex24(cls, v: str) -> str:
+        s = (v or "").strip()
+        if len(s) != 24 or not all(c in "0123456789abcdefABCDEF" for c in s):
+            raise ValueError("user_id 须为24位十六进制")
+        return s.lower()
+
+
+class FatigueBaselineSuggestResponse(BaseModel):
+    baseline_ready: bool = Field(False, description="是否已生成可用的 rmssd_ref/total_power_ref")
+    baseline: Dict[str, Any] = Field(default_factory=dict, description="可直接并入 fatigue baseline 的字段")
+    effective_sample_count: int = Field(0, description="参与中位数的有效事实条数")
+    message: str = Field("", description="未就绪时的原因说明")
+
+
+class WindowHealthAggregateResponse(BaseModel):
+    ok: bool = Field(True, description="是否成功")
+    record_id: Optional[str] = Field(None, description="记录ID回显")
+    window_status: str = Field(..., description="VALID/LOW_QUALITY/INVALID")
+    window_reason: str = Field(
+        "",
+        description=(
+            "窗口判定原因枚举："
+            "OK/LOW_QUALITY/MOTION_ARTIFACT_HIGH/PPG_UNAVAILABLE_FALLBACK_ECG/"
+            "HRV_CALC_FAILED/INSUFFICIENT_PPI/WINDOW_INVALID"
+        ),
+    )
+    signal_quality_score: float = Field(0.0, description="0~100 信号质量分")
+    hrv_signal_source: str = Field("PPG", description="PPG/ECG/FUSED")
+    hrv_features: Dict[str, Any] = Field(default_factory=dict, description="L1 特征向量（1min/5min/30min）")
+    scores: Dict[str, Any] = Field(default_factory=dict, description="L2 解释层（stress/fatigue/mood）")
+    health_screen: Dict[str, Any] = Field(default_factory=dict, description="健康筛查占位（AFib/心律等）")
+    meridian: Dict[str, Any] = Field(default_factory=dict, description="经络模块结果或可用性说明")
+    algo_version: str = Field("window_health_v1", description="算法版本")
+    score_version: str = Field("scores_v1", description="分数映射版本")
+    baseline_version: str = Field("none", description="基准版本")
+    error_message: str = Field("", description="错误详情")
+
+
+def _to_builtin_jsonable(obj):
+    """
+    将 numpy 标量/数组等转换为 Python 原生可序列化类型，避免 Pydantic 序列化报错。
+    """
+    if isinstance(obj, np.generic):
+        return obj.item()
+    if isinstance(obj, np.ndarray):
+        return [_to_builtin_jsonable(x) for x in obj.tolist()]
+    if isinstance(obj, float):
+        if np.isnan(obj) or np.isinf(obj):
+            return None
+        return obj
+    if isinstance(obj, dict):
+        return {str(k): _to_builtin_jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_to_builtin_jsonable(x) for x in obj]
+    return obj
+
+
+def _slice_subsample_ppg(
+    ppg: List[int],
+    timestamps: List[int],
+    start_idx: Optional[int],
+    end_idx: Optional[int],
+    max_points: Optional[int],
+) -> Tuple[List[int], List[int], int, int]:
+    """对齐长度 → slice → 可选等距降采样。返回 (ppg, ts, n_total, n_returned)。"""
+    if len(timestamps) != len(ppg):
+        m = min(len(ppg), len(timestamps))
+        ppg = list(ppg[:m])
+        timestamps = list(timestamps[:m])
+    n_total = len(ppg)
+    s = 0 if start_idx is None else start_idx
+    e = n_total if end_idx is None else end_idx
+    if s < 0:
+        raise ValueError("start_idx 必须 >= 0")
+    if e < s:
+        raise ValueError("end_idx 必须 >= start_idx")
+    s = min(s, n_total)
+    e = min(e, n_total)
+    ppg = ppg[s:e]
+    timestamps = timestamps[s:e]
+    n = len(ppg)
+    if max_points is not None and max_points > 0 and n > max_points:
+        idx = np.linspace(0, n - 1, max_points, dtype=int)
+        ppg = [ppg[int(i)] for i in idx]
+        timestamps = [timestamps[int(i)] for i in idx]
+    return ppg, timestamps, n_total, len(ppg)
+
+
+def _slice_subsample_triplet(
+    ppg: List[int],
+    timestamps: List[int],
+    third: List[float],
+    start_idx: Optional[int],
+    end_idx: Optional[int],
+    max_points: Optional[int],
+) -> Tuple[List[int], List[int], List[float], int, int]:
+    """与 _slice_subsample_ppg 相同截取/降采样规则，同步处理 third（须与 ppg 等长）。"""
+    if len(timestamps) != len(ppg):
+        m = min(len(ppg), len(timestamps))
+        ppg = list(ppg[:m])
+        timestamps = list(timestamps[:m])
+        third = list(third[:m])
+    if len(third) != len(ppg):
+        m = min(len(third), len(ppg))
+        ppg = list(ppg[:m])
+        timestamps = list(timestamps[:m])
+        third = list(third[:m])
+    n_total = len(ppg)
+    s = 0 if start_idx is None else start_idx
+    e = n_total if end_idx is None else end_idx
+    if s < 0:
+        raise ValueError("start_idx 必须 >= 0")
+    if e < s:
+        raise ValueError("end_idx 必须 >= start_idx")
+    s = min(s, n_total)
+    e = min(e, n_total)
+    ppg = ppg[s:e]
+    timestamps = timestamps[s:e]
+    third = third[s:e]
+    n = len(ppg)
+    if max_points is not None and max_points > 0 and n > max_points:
+        idx = np.linspace(0, n - 1, max_points, dtype=int)
+        ppg = [ppg[int(i)] for i in idx]
+        timestamps = [timestamps[int(i)] for i in idx]
+        third = [third[int(i)] for i in idx]
+    return ppg, timestamps, third, n_total, len(ppg)
+
+
+def _float_series_to_jsonable(values: List[float]) -> List[Optional[float]]:
+    """nan → JSON null，便于前端折线图断点。"""
+    out: List[Optional[float]] = []
+    for x in values:
+        try:
+            xf = float(x)
+        except (TypeError, ValueError):
+            out.append(None)
+            continue
+        if np.isnan(xf):
+            out.append(None)
+        else:
+            out.append(xf)
+    return out
+
+
+def _normalize_to_ms_timestamp(ts: int) -> int:
+    """将秒级时间戳归一化到毫秒；若已是毫秒则原样返回。"""
+    t = int(ts)
+    if t < 10_000_000_000:
+        return t * 1000
+    return t
+
+
+def _build_ppi_timestamps_ms(ppi_ms: List[float], start_ts_ms: Optional[int]) -> List[int]:
+    """
+    基于 PPI 估计每个 RR 点的时间戳（毫秒）。
+    - t[0] = start_ts_ms
+    - t[i] = t[i-1] + ppi_ms[i-1]
+    """
+    if not ppi_ms:
+        return []
+    t0 = int(start_ts_ms or 0)
+    out = [t0]
+    acc = float(t0)
+    for rr in ppi_ms[:-1]:
+        acc += float(rr)
+        out.append(int(round(acc)))
+    return out
+
+
+def _classify_delta_rr(delta_rr_ms: float, rolling_window: List[float], outlier_ratio: float) -> str:
+    """
+    DeltaRR 状态分类（规则法，后续可替换模型）：
+    - abs(delta) 小：normal
+    - 离散度高 + outlier 高：af_suspected
+    - 绝对跳变特别大：pvc_suspected
+    - 其余：normal
+    """
+    d = float(delta_rr_ms)
+    if abs(d) <= 90:
+        return "normal"
+    if abs(d) >= 220:
+        return "pvc_suspected"
+    if len(rolling_window) >= 6:
+        std_v = float(np.std(np.array(rolling_window, dtype=np.float64)))
+        if std_v >= 120.0 and outlier_ratio >= 0.30:
+            return "af_suspected"
+    return "normal"
+
+
+def _to_heart_rate_status(scatter_status: str, rr_interval_ms: float) -> str:
+    """
+    将散点状态 + RR 间期映射为“心率状态”。
+    用于前端时间序列分色展示（非医疗诊断）。
+    """
+    if scatter_status == "af_suspected":
+        return "af_suspected"
+    if scatter_status == "pvc_suspected":
+        return "premature_suspected"
+    rr = float(rr_interval_ms)
+    if rr <= 0:
+        return "other_abnormal"
+    hr = 60000.0 / rr
+    # 心率过高/过低统一归为其他异常（仅用于可视化分色）
+    if hr < 50.0 or hr > 120.0:
+        return "other_abnormal"
+    return "normal"
+
+
+def _status_color(status: str) -> str:
+    """状态到颜色映射，供客户端直接用。"""
+    color_map = {
+        "normal": "#22A06B",
+        "af_suspected": "#E5484D",
+        "premature_suspected": "#8B5CF6",
+        "other_abnormal": "#6B7280",
+    }
+    return color_map.get(status, "#6B7280")
+
+
+def _build_delta_rr_timeline(ppi_ms: List[float], ppi_timestamps_ms: List[int], outlier_ratio: float) -> Tuple[List[int], List[float], List[str], int]:
+    """
+    由 PPI 序列生成 DeltaRR 时间散点时间轴。
+    返回：timestamps_ms, delta_rr_ms, scatter_status, anomaly_count
+    """
+    if len(ppi_ms) < 2:
+        return [], [], [], 0
+    delta_rr = [float(ppi_ms[i + 1] - ppi_ms[i]) for i in range(len(ppi_ms) - 1)]
+    ts = ppi_timestamps_ms[1:1 + len(delta_rr)] if len(ppi_timestamps_ms) > 1 else list(range(len(delta_rr)))
+    if len(ts) < len(delta_rr):
+        last_t = ts[-1] if ts else 0
+        for _ in range(len(delta_rr) - len(ts)):
+            last_t += 1000
+            ts.append(last_t)
+    status: List[str] = []
+    anomaly = 0
+    for i, d in enumerate(delta_rr):
+        win = delta_rr[max(0, i - 9):i + 1]
+        s = _classify_delta_rr(d, win, outlier_ratio)
+        status.append(s)
+        if s != "normal":
+            anomaly += 1
+    return ts, delta_rr, status, anomaly
+
+
+def _outlier_ratio_level(outlier_ratio: float) -> str:
+    if outlier_ratio < 0.10:
+        return "PASS"
+    if outlier_ratio < 0.25:
+        return "WARNING"
+    return "REJECT"
+
+
+def _empty_daily_series() -> Dict[str, Any]:
+    return {
+        "ppg_series": {"X": [], "Y": [], "point_count": 0},
+        "rr_series": {
+            "ppg_rr": {"X": [], "Y": []},
+            "ppg_rrcz": {"X": [], "Y": []},
+            "points": [],
+            "ppg_rrcz_abnormal_af": [],
+            "ppg_rrcz_abnormal_pac": [],
+            "ppg_rrcz_abnormal_other": [],
+            "status_color_map": {
+                "normal": _status_color("normal"),
+                "af_suspected": _status_color("af_suspected"),
+                "premature_suspected": _status_color("premature_suspected"),
+                "other_abnormal": _status_color("other_abnormal"),
+            },
+        },
+        "lorentz": {
+            "ppg_lorentz_heat2": {"X": [], "Y": []},
+            "ppg_lorentz_heat3": {"X": [], "Y": []},
+            "ppg_lorentz_heat4": {"X": [], "Y": []},
+            "ppg_lorentz_heat6": {"X": [], "Y": []},
+            "sd1_ms": None,
+            "sd2_ms": None,
+            "sd1_sd2_ratio": None,
+        },
+        "spo2_series": {"X": [], "Y": [], "status": "unavailable", "reason": "无有效数据"},
+    }
+
+
+def _build_day_window_ms(stat_date: str) -> Tuple[int, int]:
+    dt = datetime.strptime(stat_date, "%Y-%m-%d")
+    day_start_ms = int(dt.timestamp() * 1000)
+    day_end_ms = day_start_ms + 24 * 3600 * 1000 - 1
+    return day_start_ms, day_end_ms
+
+
+def _parse_sleepv2_is_sleep(sleepv2: str) -> bool:
+    txt = (sleepv2 or "").strip()
+    if not txt:
+        return False
+    parts = [x.strip() for x in txt.split(",") if x.strip()]
+    if len(parts) < 2:
+        return False
+    try:
+        start_s = int(float(parts[0]))
+        end_s = int(float(parts[1]))
+        return end_s > start_s > 0
+    except Exception:
+        return False
+
+
+def _build_device_or_conditions(device_id: str) -> List[dict]:
+    conditions: List[dict] = [{"devid": str(device_id)}]
+    try:
+        from bson import ObjectId
+
+        if ObjectId.is_valid(str(device_id)):
+            oid = ObjectId(str(device_id))
+            conditions.append({"devid": oid})
+            conditions.append({"device_id": oid})
+    except Exception:
+        pass
+    conditions.append({"device_id": str(device_id)})
+    return conditions
+
+
+def _query_sleepv2_by_device_day(device_id: str, stat_date: str) -> Tuple[bool, Dict[str, Any]]:
+    if not config.MONGODB_ENABLED:
+        return False, {}
+    from pymongo import MongoClient
+
+    cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)
+    try:
+        col = cli[config.MONGODB_DB_NAME]["device_record"]
+        q = {
+            "recordtime": stat_date,
+            "$or": _build_device_or_conditions(device_id),
+        }
+        doc = col.find_one(
+            q,
+            {"record.sleepv2": 1, "sleepv2": 1, "recordtime": 1, "updtime": 1},
+            sort=[("updtime", -1)],
+        )
+        if not doc:
+            return False, {}
+        record_obj = doc.get("record") or {}
+        sleepv2 = str(record_obj.get("sleepv2") or doc.get("sleepv2") or "")
+        return _parse_sleepv2_is_sleep(sleepv2), {
+            "sleepv2": sleepv2,
+            "recordtime": doc.get("recordtime"),
+            "updtime": doc.get("updtime"),
+        }
+    finally:
+        cli.close()
+
+
+def _query_daily_raw_docs(device_id: str, stat_date: str) -> List[dict]:
+    if not config.MONGODB_ENABLED:
+        return []
+    from pymongo import MongoClient
+
+    cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)
+    try:
+        col = cli[config.MONGODB_DB_NAME]["device_rd_bigdata"]
+        q = {
+            "recordtime": stat_date,
+            "$and": [
+                {"$or": _build_device_or_conditions(device_id)},
+                {
+                    "$or": [
+                        {"bigdata.raw": {"$exists": True, "$ne": None}},
+                        {"bigdata.RAW": {"$exists": True, "$ne": None}},
+                    ]
+                },
+            ],
+        }
+        cur = col.find(q, {"bigdata.raw": 1, "bigdata.RAW": 1, "recordtime": 1, "updtime": 1}).sort("updtime", 1)
+        return list(cur)
+    finally:
+        cli.close()
+
+
+def _require_internal_algo_token(http_request: Request) -> None:
+    expected = (getattr(config, "HEALTH_ALGO_INTERNAL_TOKEN", None) or "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="internal aggregate disabled: set HEALTH_ALGO_INTERNAL_TOKEN",
+        )
+    got = (http_request.headers.get("X-Internal-Token") or "").strip()
+    if got != expected:
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+def _mongo_trace_scalar(v: Any) -> str:
+    if v is None:
+        return ""
+    if hasattr(v, "hex"):
+        try:
+            return str(v.hex())
+        except Exception:
+            return str(v)
+    if isinstance(v, datetime):
+        return v.isoformat()
+    return str(v)
+
+
+def _doc_has_non_empty_ppg_raw(doc: Optional[Dict[str, Any]]) -> bool:
+    if not doc:
+        return False
+    bd = doc.get("bigdata") or {}
+    return bool(str(bd.get("raw") or bd.get("RAW") or "").strip())
+
+
+def _bigdata_fname(doc: Optional[Dict[str, Any]]) -> str:
+    if not doc:
+        return ""
+    bd = doc.get("bigdata") or {}
+    return str(bd.get("fname") or bd.get("FName") or "").strip()
+
+
+def _is_sleep_ppg_pack_fname(doc: Optional[Dict[str, Any]]) -> bool:
+    """与 SWBusinessService classifyPPGPackCategoryByFileName 一致：睡眠 PPG 包常见 ``sleep_*.proppg``。"""
+    fn = _bigdata_fname(doc)
+    if not fn:
+        return False
+    base = fn.replace("\\", "/").split("/")[-1].lower()
+    return base.startswith("sleep_")
+
+
+def _doc_updtime_ts(doc: Dict[str, Any]) -> float:
+    ut = doc.get("updtime")
+    if isinstance(ut, datetime):
+        return float(ut.timestamp())
+    return 0.0
+
+
+def _prioritize_ppg_aggregate_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    多候选时：睡眠 PPG_PACK（fname 以 sleep_ 开头）优先，其次 category 254，再 255；
+    同组内按 updtime 新到旧。不降低 HRV 阈值，靠换一条更长/更干净的 raw。
+    """
+
+    def sort_key(d: Dict[str, Any]) -> Tuple[int, int, float]:
+        sleep_pri = 0 if _is_sleep_ppg_pack_fname(d) else 1
+        cat = int(d.get("category") or 0)
+        if cat == 254:
+            cat_pri = 0
+        elif cat == 255:
+            cat_pri = 1
+        else:
+            cat_pri = 2
+        return (sleep_pri, cat_pri, -_doc_updtime_ts(d))
+
+    return sorted(docs, key=sort_key)
+
+
+def _query_ppg_aggregate_candidate_docs(
+    uid_hex: str,
+    devid_hex: Optional[str],
+    category: int,
+    limit: int = 50,
+) -> List[Dict[str, Any]]:
+    """拉取多条含 raw 的 device_rd_bigdata，供内网聚合按优先级依次试算（标准 HRV 阈值不变）。"""
+    if not config.MONGODB_ENABLED:
+        return []
+    from bson import ObjectId
+    from pymongo import MongoClient
+
+    u = str(uid_hex or "").strip().lower()
+    if len(u) != 24 or not ObjectId.is_valid(u):
+        return []
+    try:
+        uid_oid = ObjectId(u)
+    except Exception:
+        return []
+
+    cat = int(category)
+    if cat == 254:
+        cat_filter: Any = {"$in": [254, 255]}
+    else:
+        cat_filter = cat
+
+    base_q: Dict[str, Any] = {
+        "uid": uid_oid,
+        "category": cat_filter,
+        "$or": [
+            {"bigdata.raw": {"$exists": True, "$ne": None}},
+            {"bigdata.RAW": {"$exists": True, "$ne": None}},
+        ],
+    }
+    d = str(devid_hex or "").strip()
+    if d:
+        if len(d) == 24 and ObjectId.is_valid(d):
+            base_q["devid"] = ObjectId(d)
+        else:
+            base_q["devid"] = d
+
+    cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=8000)
+    try:
+        col = cli[config.MONGODB_DB_NAME]["device_rd_bigdata"]
+        lim = max(5, min(int(limit), 80))
+        cur = col.find(base_q).sort("updtime", -1).limit(lim)
+        return list(cur)
+    finally:
+        cli.close()
+
+
+def _aggregate_window_try_next_candidate(result: Dict[str, Any]) -> bool:
+    """本条 raw 在标准阈值下明显不够（短片段/PPI 不足）时换下一候选，其它失败不盲目换条。"""
+    if result.get("ok"):
+        return False
+    wr = str(result.get("window_reason") or "")
+    em = str(result.get("error_message") or "")
+    if wr == "INSUFFICIENT_PPI":
+        return True
+    if "PPG 数据不足" in em:
+        return True
+    if "parsed PPG too short" in em:
+        return True
+    if "有效 PPI" in em and ("120" in em or "< 120" in em):
+        return True
+    return False
+
+
+def _source_trace_from_rd_doc(doc: Dict[str, Any]) -> Dict[str, Any]:
+    _id = doc.get("_id")
+    mid = _id.hex() if _id is not None and hasattr(_id, "hex") else str(_id or "")
+    ut = doc.get("updtime")
+    ut_s = ut.isoformat() if isinstance(ut, datetime) else _mongo_trace_scalar(ut)
+    return {
+        "mongo_record_id": mid,
+        "uid": _mongo_trace_scalar(doc.get("uid")),
+        "devid": _mongo_trace_scalar(doc.get("devid")),
+        "recordtime": str(doc.get("recordtime") or ""),
+        "updtime": ut_s,
+        "category": int(doc.get("category") or 0),
+        "fname": _bigdata_fname(doc),
+    }
+
+
+def _build_abnormal_segments(timestamps_ms: List[int], statuses: List[str], target: str) -> List[dict]:
+    out: List[dict] = []
+    st = None
+    prev = None
+    for ts, s in zip(timestamps_ms, statuses):
+        if s == target:
+            if st is None:
+                st = int(ts)
+            prev = int(ts)
+            continue
+        if st is not None:
+            out.append({"start": st, "end": int(prev or st), "af_start": st, "af_end": int(prev or st)})
+            st = None
+            prev = None
+    if st is not None:
+        out.append({"start": st, "end": int(prev or st), "af_start": st, "af_end": int(prev or st)})
+    return out
+
+
+def _build_lorentz_heats(ppi_ms: List[float], ppi_ts_ms: List[int]) -> Dict[str, Any]:
+    ppi_int = [int(round(float(x))) for x in ppi_ms]
+
+    def _heat(offset: int) -> Dict[str, List[int]]:
+        if len(ppi_int) <= offset:
+            return {"X": [], "Y": []}
+        return {"X": ppi_int[:-offset], "Y": ppi_int[offset:]}
+
+    heat2 = _heat(1)
+    heat3 = _heat(2)
+    heat4 = _heat(3)
+    heat6 = _heat(5)
+    try:
+        from algorithms.ppg.lorentz_analyzer import compute_sd1_sd2
+
+        sd1, sd2, ratio = compute_sd1_sd2(
+            [float(v) for v in heat2["X"]],
+            [float(v) for v in heat2["Y"]],
+        )
+    except Exception:
+        sd1, sd2, ratio = None, None, None
+    return {
+        "ppg_lorentz_heat2": heat2,
+        "ppg_lorentz_heat3": heat3,
+        "ppg_lorentz_heat4": heat4,
+        "ppg_lorentz_heat6": heat6,
+        "ppg_lorentz_heat3_timestamp": ppi_ts_ms[: len(heat3["X"])],
+        "ppg_lorentz_heat4_timestamp": ppi_ts_ms[: len(heat4["X"])],
+        "sd1_ms": round(sd1, 2) if sd1 is not None else None,
+        "sd2_ms": round(sd2, 2) if sd2 is not None else None,
+        "sd1_sd2_ratio": round(ratio, 4) if ratio is not None else None,
+    }
+
+
+# ----- ECG 心电图分析 API -----
+class ECGAnalyzeRequest(BaseModel):
+    """ECG 分析请求（已换算为 mV 的信号）"""
+    ecg_signal_mv: List[float] = Field(..., min_length=250, description="ECG 信号数组（mV），至少 250 点（约 1 秒 @250Hz）")
+    sampling_rate: int = Field(250, description="采样率（Hz），默认 250")
+    user_id: Optional[str] = Field(None, description="用户ID（可选）")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+class ECGRawRequest(BaseModel):
+    """ECG 原始数据解析请求（与 ecg/aaa.py 同套流程：code|flag → LH001-91 解析 → ±3mV 过滤 → 带通+50Hz 陷波 → 分析）"""
+    raw_ecg_data: str = Field(..., description="原始数据字符串，格式 code|flag,code|flag,...")
+    sampling_rate: int = Field(250, description="采样率（Hz）")
+    vref_mv: float = Field(2500.0, description="参考电压（mV）")
+    pga_gain: float = Field(6.0, description="PGA 增益")
+    scale_factor: float = Field(149.0, description="缩放因子（use_lh00191_formula=True 时不使用）")
+    filter_status: bool = Field(False, description="是否只保留状态码 0/1")
+    use_lh00191_formula: bool = Field(
+        True,
+        description="True=LH001-91 公式（仅 flag 0/1，V=(signed/8388607)*(vref/gain)），与 ecg/aaa.py 一致",
+    )
+    filter_out_of_range_mv: bool = Field(True, description="是否过滤超出 ±range_mv 的样本")
+    range_mv: float = Field(3.0, description="幅值范围（mV），默认 ±3")
+    user_id: Optional[str] = Field(None, description="用户ID（可选）")
+    record_id: Optional[str] = Field(None, description="记录ID（可选）")
+
+
+class ECGResponse(BaseModel):
+    """ECG 分析响应（与 gRPC ECGResponse 对齐）"""
+    heart_rate: float = Field(..., description="心率（bpm）")
+    pr_interval: float = Field(..., description="PR 间期（ms）")
+    qrs_duration: float = Field(..., description="QRS 时限（ms）")
+    qt_interval: float = Field(..., description="QT 间期（ms）")
+    qtc: float = Field(..., description="校正 QT（ms）")
+    rhythm_type: str = Field(..., description="心律类型")
+    rhythm_diagnosis: str = Field(..., description="心律诊断")
+    conduction_findings: List[str] = Field(default_factory=list, description="传导异常")
+    ischemia_findings: List[str] = Field(default_factory=list, description="缺血表现")
+    other_findings: List[str] = Field(default_factory=list, description="其他发现")
+    severity: str = Field(..., description="严重程度")
+    recommendations: List[str] = Field(default_factory=list, description="建议")
+    signal_quality: float = Field(..., description="信号质量（0-1）")
+    r_peaks_count: int = Field(..., description="R 峰数量")
+    processing_method: str = Field(..., description="处理方式（neurokit/fallback）")
+    error_message: str = Field("", description="错误信息")
+    # 报告单用：诊断结论列表（如 ["窦性心律", "左室高电压"]），便于前端直接渲染
+    diagnosis_conclusions: List[str] = Field(default_factory=list, description="诊断结论列表（聚合心律+传导+缺血+其他）")
+    # process_raw 额外字段（可选）
+    status_distribution: Optional[dict] = Field(None, description="状态码分布（仅原始数据接口返回）")
+    total_samples: Optional[int] = Field(None, description="总样本数（仅原始数据接口返回）")
+    valid_samples: Optional[int] = Field(None, description="有效样本数（仅原始数据接口返回）")
+
+
+class SleepApneaScreeningRequest(BaseModel):
+    """睡眠呼吸暂停初筛请求（ECG 衍生呼吸 EDR + 事件检测 + AHI）"""
+    ecg_signal_mv: List[float] = Field(
+        ...,
+        min_length=1,
+        description="单导联 ECG 信号（mV），建议至少 5 分钟数据（如 250Hz×300≈75000 点）",
+    )
+    sampling_rate: int = Field(250, description="采样率（Hz）")
+    sleep_hours: Optional[float] = Field(
+        None,
+        description="总睡眠小时数，用于 AHI 计算；不传则按信号时长估算",
+    )
+    include_edr_signal: bool = Field(False, description="是否在响应中返回 EDR 波形（数据量较大）")
+
+
+class SleepApneaScreeningResponse(BaseModel):
+    """睡眠呼吸暂停初筛响应"""
+    ahi_result: Optional[dict] = Field(None, description="AHI 及严重程度（正常/轻度OSA/中度OSA/重度OSA）")
+    events: List[dict] = Field(default_factory=list, description="检测到的呼吸暂停/低通气事件列表")
+    resp_rate_bpm: Optional[float] = Field(None, description="呼吸频率（次/分钟）")
+    quality_weights: List[float] = Field(default_factory=list, description="EDR 各方法质量权重")
+    edr_signal: Optional[List[float]] = Field(None, description="EDR 波形（仅 include_edr_signal=True 时返回）")
+    error_message: str = Field("", description="错误信息")
+
+
+class SleepApneaV2AccInput(BaseModel):
+    x: List[float] = Field(..., min_length=1, description="ACC X轴序列（25Hz）")
+    y: List[float] = Field(..., min_length=1, description="ACC Y轴序列（25Hz）")
+    z: List[float] = Field(..., min_length=1, description="ACC Z轴序列（25Hz）")
+    timestamps_ms: List[int] = Field(..., min_length=1, description="ACC 时间戳（ms）")
+
+
+class SleepApneaV2Spo2Input(BaseModel):
+    values: List[float] = Field(..., min_length=1, description="SpO2 序列（建议 1Hz）")
+    timestamps_ms: List[int] = Field(..., min_length=1, description="SpO2 时间戳（ms）")
+
+
+class SleepApneaScreeningV2Request(BaseModel):
+    """OSA v2 整晚筛查请求（ECG RR + ACC 必填，SpO2 可选，PPG 可回退）"""
+    device_id: str = Field(..., min_length=1, description="设备ID")
+    session_start_ms: int = Field(..., description="会话开始时间戳（ms）")
+    session_end_ms: int = Field(..., description="会话结束时间戳（ms）")
+    ecg_rr_ms: List[float] = Field(..., min_length=1, description="ECG RR间期（ms）")
+    acc: SleepApneaV2AccInput = Field(..., description="ACC三轴输入")
+    spo2_series: Optional[SleepApneaV2Spo2Input] = Field(None, description="硬件SpO2输入（可选）")
+    ppg_raw: Optional[str] = Field(None, description="PPG raw（base64+gzip），用于SpO2代理回退")
+    temp_celsius: Optional[float] = Field(None, description="体温（可选）")
+    screening_version: str = Field("osa_v2", description="筛查版本")
+
+
+class SleepApneaScreeningV2Response(BaseModel):
+    risk_level: str = Field(..., description="LOW/MEDIUM/HIGH/UNKNOWN")
+    reason_code: Optional[str] = Field(
+        None,
+        description="UNKNOWN 时原因码；PPG+ACC 含 SPO2_COVERAGE_LOW_PROXY（代理血氧覆盖）等",
+    )
+    spo2_source: str = Field(..., description="HARDWARE/PPG_PROXY/NONE")
+    data_limitation: Optional[str] = Field(None, description="数据限制说明")
+    screening_version: str = Field("osa_v2", description="筛查版本")
+    window_quality: Dict[str, Any] = Field(default_factory=dict, description="窗口质量摘要")
+    components: Dict[str, Any] = Field(default_factory=dict, description="组件指标")
+    advice: Dict[str, Any] = Field(default_factory=dict, description="建议文案")
+    disclaimer: str = Field("本结果仅为风险筛查参考，非医疗诊断。", description="免责声明")
+    error_message: str = Field("", description="错误信息")
+
+
+class SleepApneaPpgAccRequest(BaseModel):
+    """整晚 PPG + ACC 睡眠呼吸暂停风险筛查（无 ECG）。算法口径见 docs/睡眠呼吸暂停/*.md，screening_version 默认 osa_ppg_acc_v1。"""
+    device_id: str = Field(..., min_length=1, description="设备ID")
+    session_start_ms: int = Field(..., description="会话开始时间戳（ms）")
+    session_end_ms: int = Field(..., description="会话结束时间戳（ms）")
+    ppg_raw: str = Field(..., min_length=8, description="PPG bigdata.raw（base64+gzip .proppg），必填；用于 SpO2 代理（无硬件血氧时）与 PPI→HR")
+    acc: SleepApneaV2AccInput = Field(..., description="ACC 三轴 + timestamps_ms，标称约 25Hz")
+    spo2_series: Optional[SleepApneaV2Spo2Input] = Field(None, description="硬件 SpO2（可选）；有则优先于 PPG 代理")
+    sampling_rate_ppg: int = Field(125, ge=30, le=256, description="PPG 采样率 Hz，默认 125")
+    temp_celsius: Optional[float] = Field(None, description="体温（可选，>37.5 时 UNKNOWN）")
+    screening_version: str = Field("osa_ppg_acc_v1", description="筛查版本，与阈值配置绑定")
+    dominant_sleep_clip_max_hours: Optional[float] = Field(
+        None,
+        ge=0,
+        le=24,
+        description=">0 时按 Cole-Kripke 睡眠候选（≤300s 短间隙已粘连）取最长连续段并裁剪，窗口最多该小时数；None 不裁剪",
+    )
+    dominant_sleep_min_hours: float = Field(
+        4.0,
+        ge=0.5,
+        le=12,
+        description="启用裁剪时，最长有效睡眠段至少达到该小时数才裁剪，否则保持原 session",
+    )
+    ppg_quality_hourly_diag: bool = Field(
+        False,
+        description="为 True 时在 stderr 按墙钟小时打印 PPG 质量工程诊断（p2p/SNR/简易 SQI/峰率）；默认关闭",
+    )
+
+
+class ArrhythmiaScreeningRequest(BaseModel):
+    """心律失常初筛请求（AFib、PVC、VT/VF、AVB 规则分类）"""
+    ecg_signal_mv: List[float] = Field(
+        ...,
+        min_length=1,
+        description="单导联 ECG 信号（mV），建议至少 1 分钟数据（如 250Hz×60≈15000 点）",
+    )
+    sampling_rate: int = Field(250, description="采样率（Hz）")
+
+
+class ArrhythmiaScreeningResponse(BaseModel):
+    """心律失常初筛响应"""
+    heart_rate: Optional[float] = Field(None, description="平均心率（bpm）")
+    hr_label: Optional[str] = Field(None, description="心率标签：窦速/窦缓/正常窦律")
+    afib: Optional[dict] = Field(None, description="房颤分类（label, confidence, features）")
+    avb: Optional[dict] = Field(None, description="房室传导阻滞（degree, subtype）")
+    vt_vf: Optional[dict] = Field(None, description="室速/室颤检测（label, vf_score, vt_score, CRITICAL）")
+    pvc_pattern: Optional[dict] = Field(None, description="PVC 负荷与模式（pvc_count, pvc_burden_pct, pattern）")
+    rr_features: Optional[dict] = Field(None, description="RR 间期特征摘要")
+    beat_count: Optional[int] = Field(None, description="心拍数")
+    pvc_burden_pct: Optional[float] = Field(None, description="PVC 负荷（%）")
+    CRITICAL_ALERT: Optional[str] = Field(None, description="致命报警（如 VF 检出）")
+    error_message: str = Field("", description="错误信息")
+
+
+class DiseaseScreeningRequest(BaseModel):
+    """特定疾病初筛请求（ST、QT/LQTS、T 波、fQRS、TWA）"""
+    ecg_signal_mv: List[float] = Field(
+        ...,
+        min_length=1,
+        description="单导联 ECG 信号（mV），建议至少 1 分钟数据",
+    )
+    sampling_rate: int = Field(250, description="采样率（Hz）")
+    sex: Optional[str] = Field("M", description="性别（M/F），用于 QTc/LQTS 阈值")
+    age: Optional[int] = Field(None, description="年龄（可选）")
+
+
+class DiseaseScreeningResponse(BaseModel):
+    """特定疾病初筛响应"""
+    heart_rate: Optional[float] = Field(None, description="平均心率（bpm）")
+    risk_score: int = Field(0, description="风险评分")
+    risk_level: str = Field("LOW", description="风险等级：LOW/MODERATE/HIGH/CRITICAL")
+    alerts: List[dict] = Field(default_factory=list, description="告警列表")
+    diagnoses: dict = Field(default_factory=dict, description="诊断摘要（st_segment, LQTS, fQRS, TWA 等）")
+    error_message: str = Field("", description="错误信息")
+
+
+@app.get("/")
+async def root():
+    """根路径"""
+    return {
+        "message": "Health Algo Engine HTTP API",
+        "version": "1.0.0",
+        "services": {
+            "bp": "/api/bp/predict",
+            "bp_batch": "/api/bp/predict/batch",
+            "temperature": "/api/temperature/assess",
+            "temperature_batch": "/api/temperature/assess/batch",
+            "ppg_lorentz": "/api/ppg/lorentz",
+            "ppg_rr_geometry": "/api/ppg/rr/geometry",
+            "ppg_parse_bigdata_raw": "/api/ppg/parse_bigdata_raw",
+            "ppg_hrv_from_raw": "/api/ppg/hrv/from-raw",
+            "ppg_rhythm_from_raw": "/api/ppg/rhythm/from-raw",
+            "ppg_hrv_full_report": "/api/ppg/hrv/full-report",
+            "ppg_hrv_full_report_daily": "/api/ppg/hrv/full-report/daily",
+            "ppg_window_health_aggregate": "/api/ppg/health/aggregate-window",
+            "ppg_window_health_aggregate_latest_internal": "/api/internal/ppg/health/aggregate-window-latest-by-user",
+            "fatigue_evaluate": "/api/fatigue/evaluate",
+            "stress_evaluate": "/api/stress/evaluate",
+            "stress_evaluate_from_raw": "/api/stress/evaluate-from-raw",
+            "internal_fatigue_baseline_suggest": "/api/internal/fatigue/baseline/suggest",
+            "ppg_spo2_proxy_from_raw": "/api/ppg/spo2/proxy-from-raw",
+            "ppg_spo2_proxy_series_from_raw": "/api/ppg/spo2/proxy-series-from-raw",
+            "ecg_analyze": "/api/ecg/analyze",
+            "ecg_process_raw": "/api/ecg/process_raw",
+            "ecg_sleep_apnea_screening": "/api/ecg/sleep_apnea_screening",
+            "ecg_sleep_apnea_screening_v2": "/api/ecg/sleep_apnea_screening_v2",
+            "ppg_sleep_apnea_screening_overnight": "/api/ppg/sleep_apnea/screening-overnight",
+            "ecg_arrhythmia_screening": "/api/ecg/arrhythmia_screening",
+            "ecg_disease_screening": "/api/ecg/disease_screening",
+            "health": "/api/bp/health",
+            "docs": "/docs"
+        }
+    }
+
+
+@app.get("/api/bp/health")
+async def health():
+    """健康检查"""
+    return {
+        "status": "healthy",
+        "service": "bp",
+        "model_loaded": bp_service.model_loaded if bp_service else False
+    }
+
+
+@app.post("/api/ppg/lorentz", response_model=LorentzResponse)
+async def ppg_lorentz(request: LorentzRequest):
+    """
+    从 PPI 间期列表生成洛伦兹散点图数据及 SD1/SD2 指标。
+    与 test_lorentz.py 使用同一套公式（修正后 SD2）。
+    """
+    try:
+        from algorithms.ppg.lorentz_analyzer import generate_lorentz_data, compute_sd1_sd2
+    except ImportError as e:
+        logger.error("lorentz_analyzer 不可用: %s", e)
+        raise HTTPException(status_code=503, detail="PPG 洛伦兹模块不可用") from e
+    ppi = request.ppi
+    if len(ppi) < 3:
+        raise HTTPException(status_code=400, detail="PPI 至少需要 3 个点")
+    lorentz = generate_lorentz_data(ppi)
+    heat2 = lorentz["ppg_lorentz_heat2"]
+    heat3 = lorentz["ppg_lorentz_heat3"]
+    x_list = [float(x) for x in heat2["X"]]
+    y_list = [float(y) for y in heat2["Y"]]
+    sd1, sd2, ratio = compute_sd1_sd2(x_list, y_list)
+    return LorentzResponse(
+        ppg_lorentz_heat2=heat2,
+        ppg_lorentz_heat3=heat3,
+        sd1_ms=round(sd1, 2) if sd1 is not None else None,
+        sd2_ms=round(sd2, 2) if sd2 is not None else None,
+        sd1_sd2_ratio=round(ratio, 4) if ratio is not None else None,
+        error_message="",
+    )
+
+
+def _compute_rr_geometry_outlier_debug(x_list: List[float], y_list: List[float], threshold: float = 5.991) -> dict:
+    """
+    基于 Poincare 椭圆归一化距离估计散点异常占比。
+    threshold 默认 5.991（二维卡方 95% 分位）。
+    """
+    n = min(len(x_list), len(y_list))
+    if n <= 0:
+        return {
+            "outlier_ratio": 0.0,
+            "outlier_count": 0,
+            "point_count": 0,
+            "outlier_threshold": float(threshold),
+        }
+
+    x = np.array([float(v) for v in x_list[:n]], dtype=np.float64)
+    y = np.array([float(v) for v in y_list[:n]], dtype=np.float64)
+    sqrt2 = np.sqrt(2.0)
+    u = (x + y) / sqrt2
+    v = (x - y) / sqrt2
+    std_u = float(np.std(u, ddof=0))
+    std_v = float(np.std(v, ddof=0))
+    if std_u <= 1e-9 or std_v <= 1e-9:
+        return {
+            "outlier_ratio": 0.0,
+            "outlier_count": 0,
+            "point_count": int(n),
+            "outlier_threshold": float(threshold),
+        }
+
+    du = (u - float(np.mean(u))) / std_u
+    dv = (v - float(np.mean(v))) / std_v
+    d2 = du * du + dv * dv
+    outlier_count = int(np.sum(d2 > threshold))
+    return {
+        "outlier_ratio": float(outlier_count / max(1, n)),
+        "outlier_count": outlier_count,
+        "point_count": int(n),
+        "outlier_threshold": float(threshold),
+    }
+
+
+@app.post("/api/ppg/rr/geometry", response_model=RRGeometryResponse)
+async def ppg_rr_geometry(request: RRGeometryRequest):
+    """RR 几何域接口：直接返回点集 + SD1/SD2 + 异常点占比（单位 ms）。"""
+    try:
+        from algorithms.ppg.lorentz_analyzer import compute_sd1_sd2
+    except ImportError as e:
+        logger.error("lorentz_analyzer 不可用: %s", e)
+        raise HTTPException(status_code=503, detail="PPG 几何域模块不可用") from e
+
+    ppi = request.ppi
+    if len(ppi) < 3:
+        raise HTTPException(status_code=400, detail="PPI 至少需要 3 个点")
+
+    x_list = [float(v) for v in ppi[:-1]]
+    y_list = [float(v) for v in ppi[1:]]
+    points = [RRGeometryPoint(x_ms=x, y_ms=y) for x, y in zip(x_list, y_list)]
+    sd1, sd2, ratio = compute_sd1_sd2(x_list, y_list)
+    debug_info = _compute_rr_geometry_outlier_debug(x_list, y_list)
+
+    return RRGeometryResponse(
+        points=points,
+        sd1_ms=round(sd1, 2) if sd1 is not None else None,
+        sd2_ms=round(sd2, 2) if sd2 is not None else None,
+        sd1_sd2_ratio=round(ratio, 4) if ratio is not None else None,
+        unit="ms",
+        debug_info=debug_info,
+        error_message="",
+    )
+
+
+@app.post("/api/ppg/parse_bigdata_raw", response_model=ParseBigdataRawResponse)
+async def ppg_parse_bigdata_raw(request: ParseBigdataRawRequest):
+    """
+    将 device_rd_bigdata.bigdata.raw（base64+gzip .proppg）解码为 PPG 时域采样点列。
+    与 POST /api/ppg/lorentz（PPI→散点）独立；用于原始波形折线图。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+    try:
+        from algorithms.ppg.ppg_parser import parse_bigdata_raw as _parse_bigdata_raw
+
+        ppg, timestamps = _parse_bigdata_raw(raw)
+    except Exception as e:
+        logger.exception("parse_bigdata_raw 解析失败")
+        raise HTTPException(status_code=422, detail=f"解析失败: {e}") from e
+    try:
+        ppg_out, ts_out, n_total, n_returned = _slice_subsample_ppg(
+            ppg,
+            timestamps,
+            request.start_idx,
+            request.end_idx,
+            request.max_points,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    ts_field = ts_out if request.include_timestamps else None
+    return ParseBigdataRawResponse(
+        ok=True,
+        ppg=ppg_out,
+        timestamps=ts_field,
+        n_total=n_total,
+        n_returned=n_returned,
+        fs_hz=request.fs_hz,
+        error_message="",
+    )
+
+
+def _persist_hrv_fact_from_raw_if_configured(request: PPGHRVFromRawRequest, payload: Dict[str, Any]) -> None:
+    """可选将本 from-raw 结果写入 Mongo HRV 事实表（须写库已开且传 ``persist_hrv_fact_user_id``）。"""
+    uid = (request.persist_hrv_fact_user_id or "").strip()
+    if not uid:
+        return
+    if not getattr(config, "HRV_FACT_PERSIST_ON_FROM_RAW", False):
+        return
+    if not config.MONGODB_ENABLED:
+        logger.warning("HRV fact persist skipped: MONGODB_ENABLED=false")
+        return
+    if len(uid) != 24 or not all(c in "0123456789abcdefABCDEF" for c in uid):
+        logger.warning("HRV fact persist skipped: persist_hrv_fact_user_id 非24位hex")
+        return
+    if (payload.get("status") or "") == "rejected" or (payload.get("error_code") or "").strip():
+        return
+    try:
+        from pymongo import MongoClient
+
+        from algorithms.fatigue.hrv_fact_baseline import mongo_doc_from_hrv_payload
+
+        mp = int(request.max_points) if request.max_points is not None else 50000
+        doc = mongo_doc_from_hrv_payload(
+            user_id=uid.lower(),
+            record_id=request.record_id,
+            payload=payload,
+            sampling_rate=int(request.sampling_rate),
+            max_points=mp,
+        )
+        coll = getattr(config, "HRV_FACT_MONGO_COLLECTION", "algo_hrv_fact")
+        cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)
+        try:
+            cli[config.MONGODB_DB_NAME][coll].insert_one(doc)
+        finally:
+            cli.close()
+    except Exception as e:
+        logger.warning("persist hrv fact failed: %s", e)
+
+
+def _user_id_is_hex24(uid: str) -> bool:
+    s = (uid or "").strip()
+    return len(s) == 24 and all(c in "0123456789abcdefABCDEF" for c in s)
+
+
+def _persist_fatigue_result_if_configured(
+    *,
+    user_id: Optional[str],
+    record_id: Optional[str],
+    source: str,
+    fatigue: Dict[str, Any],
+    rmssd_ms: float,
+    total_power: float,
+    baseline: Dict[str, Any],
+    window_status: Optional[str] = None,
+) -> None:
+    """可选将疲劳子结果写入 ``FATIGUE_RESULT_MONGO_COLLECTION``（须写库已开：总开关或 ``FATIGUE_RESULT_PERSIST_ON_EVALUATE``）。"""
+    if not getattr(config, "FATIGUE_RESULT_PERSIST_ON_EVALUATE", False):
+        return
+    if not config.MONGODB_ENABLED:
+        return
+    uid = (user_id or "").strip()
+    if not uid or not _user_id_is_hex24(uid):
+        return
+    if not isinstance(fatigue, dict) or not fatigue:
+        return
+    try:
+        from pymongo import MongoClient
+
+        from algorithms.fatigue.fatigue_result_doc import build_fatigue_result_document
+
+        coll = getattr(config, "FATIGUE_RESULT_MONGO_COLLECTION", "algo_fatigue_result")
+        doc = build_fatigue_result_document(
+            user_id=uid.lower(),
+            record_id=record_id,
+            source=source,
+            fatigue=fatigue,
+            rmssd_ms=float(rmssd_ms),
+            total_power=float(total_power),
+            baseline=dict(baseline or {}),
+            window_status=window_status,
+        )
+        cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)
+        try:
+            cli[config.MONGODB_DB_NAME][coll].insert_one(_to_builtin_jsonable(doc))
+        finally:
+            cli.close()
+    except Exception as e:
+        logger.warning("persist fatigue result failed: %s", e)
+
+
+def _persist_fatigue_aggregate_if_configured(
+    request: WindowHealthAggregateRequest,
+    result: Dict[str, Any],
+) -> None:
+    if not result.get("ok", False):
+        return
+    fat = (result.get("scores") or {}).get("fatigue") or {}
+    if not fat:
+        return
+    hrvf = result.get("hrv_features") or {}
+    w1 = hrvf.get("window_1min") or {}
+    rawb = hrvf.get("raw") or {}
+    rm = float(w1.get("rmssd_ms") or 0.0)
+    tp = float(rawb.get("total_power") or 0.0)
+    _persist_fatigue_result_if_configured(
+        user_id=request.persist_fatigue_user_id,
+        record_id=request.record_id,
+        source="aggregate_window",
+        fatigue=fat,
+        rmssd_ms=rm,
+        total_power=tp,
+        baseline=dict(request.baseline or {}),
+        window_status=str(result.get("window_status") or ""),
+    )
+
+
+@app.post("/api/ppg/hrv/from-raw", response_model=PPGHRVFromRawResponse)
+async def ppg_hrv_from_raw(request: PPGHRVFromRawRequest):
+    """
+    从 bigdata.raw 输出 HRV 特征（raw -> 解析/滤波/PPI -> hrvanalysis）。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+    if request.sampling_rate < 20:
+        raise HTTPException(status_code=400, detail="sampling_rate 至少为 20Hz")
+
+    try:
+        from algorithms.ppg.hrv_service import PPGHRVService
+
+        hrv_service = PPGHRVService()
+        result = hrv_service.analyze_from_raw(
+            raw=raw,
+            sampling_rate=request.sampling_rate,
+            start_idx=request.start_idx,
+            end_idx=request.end_idx,
+            max_points=request.max_points,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("ppg_hrv_from_raw 失败")
+        result = {
+            "status": "rejected",
+            "reason": "算法执行失败",
+            "error_code": "INTERNAL_ERROR",
+            "error_message": str(e),
+            "warning": "",
+            "sampling_rate": request.sampling_rate,
+            "point_count": 0,
+            "n_total": 0,
+            "n_returned": 0,
+            "ppi_count": 0,
+            "ppi_ms": [],
+            "signal_quality_score": 0.0,
+            "time_domain": {},
+            "frequency_domain": {},
+            "nonlinear": {},
+            "debug_info": {},
+            "is_medical_grade": False,
+            "non_medical": True,
+            "disclaimer": "Result is for wellness reference only.",
+            "algo_version": "ppg_hrv_v1",
+        }
+
+    ppi_field = result.get("ppi_ms", [])
+    if not request.include_ppi:
+        ppi_field = None
+    ppi_field = _to_builtin_jsonable(ppi_field)
+
+    time_domain = _to_builtin_jsonable(result.get("time_domain", {}) or {})
+    frequency_domain = _to_builtin_jsonable(result.get("frequency_domain", {}) or {})
+    nonlinear = _to_builtin_jsonable(result.get("nonlinear", {}) or {})
+    debug_info = _to_builtin_jsonable(result.get("debug_info", {}) or {})
+
+    payload = {
+        "status": str(result.get("status", "rejected")),
+        "reason": str(result.get("reason", "")),
+        "error_code": str(result.get("error_code", "")),
+        "error_message": str(result.get("error_message", "")),
+        "warning": str(result.get("warning", "")),
+        "record_id": request.record_id,
+        "sampling_rate": int(result.get("sampling_rate", request.sampling_rate)),
+        "point_count": int(result.get("point_count", 0)),
+        "n_total": int(result.get("n_total", 0)),
+        "n_returned": int(result.get("n_returned", 0)),
+        "ppi_count": int(result.get("ppi_count", 0)),
+        "ppi_ms": ppi_field,
+        "signal_quality_score": float(result.get("signal_quality_score", 0.0)),
+        "time_domain": time_domain,
+        "frequency_domain": frequency_domain,
+        "nonlinear": nonlinear,
+        "debug_info": debug_info,
+        "is_medical_grade": bool(result.get("is_medical_grade", False)),
+        "non_medical": bool(result.get("non_medical", True)),
+        "disclaimer": str(result.get("disclaimer", "")),
+        "algo_version": str(result.get("algo_version", "")),
+    }
+    payload = _to_builtin_jsonable(payload)
+    _persist_hrv_fact_from_raw_if_configured(request, payload)
+    # 兜底：某些嵌套字段仍可能混入 numpy 标量，直接以 JSONResponse 返回可避免响应序列化 500。
+    return JSONResponse(content=jsonable_encoder(payload))
+
+
+def _ppg_rhythm_infer_error_code(msg: str) -> str:
+    m = (msg or "").lower()
+    if "insufficient ppi" in m:
+        return "INSUFFICIENT_PPI"
+    if "quality too low" in m:
+        return "QUALITY_LOW"
+    if "quality check failed" in m:
+        return "INVALID_SIGNAL"
+    if "analysis error" in m:
+        return "INTERNAL_ERROR"
+    return ""
+
+
+@app.post("/api/ppg/rhythm/from-raw", response_model=PPGRhythmFromRawResponse)
+async def ppg_rhythm_from_raw(request: PPGRhythmFromRawRequest):
+    """
+    从 bigdata.raw 输出：清洗展示用 PPG、洛伦兹散点（heat2/heat3）、``classify_rhythm`` 十类心律。
+    截取/降采样规则与 ``POST /api/ppg/hrv/from-raw`` 一致；抽峰输入与 HRV 同源，清洗波形仅作展示。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+    if request.sampling_rate < 20:
+        raise HTTPException(status_code=400, detail="sampling_rate 至少为 20Hz")
+
+    try:
+        from algorithms.ppg.ppg_service import PPGAnalysisService
+
+        svc = PPGAnalysisService(sampling_rate=request.sampling_rate)
+        result = svc.analyze_from_raw(
+            raw,
+            start_idx=request.start_idx,
+            end_idx=request.end_idx,
+            max_points=request.max_points,
+            cleaned_ppg_max_points=request.cleaned_ppg_max_points,
+            include_ppi=request.include_ppi,
+            include_lorentz_sd=request.include_lorentz_sd,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("ppg_rhythm_from_raw 失败")
+        result = {
+            "success": False,
+            "type_code": "3",
+            "diagnosis_name": "分析失败",
+            "diagnosis_explain": str(e),
+            "lorentz_heat2": {"X": [], "Y": []},
+            "lorentz_heat3": {"X": [], "Y": []},
+            "statistics": {},
+            "quality": {},
+            "n_total": 0,
+            "n_returned": 0,
+            "cleaned_ppg": [],
+            "cleaned_ppg_sample_step": 1,
+            "sd1_ms": None,
+            "sd2_ms": None,
+            "sd1_sd2_ratio": None,
+            "ppi_ms": None,
+        }
+
+    ok = bool(result.get("success"))
+    explain = str(result.get("diagnosis_explain") or "")
+    if ok:
+        status = "ok"
+        reason = ""
+        err_code = ""
+        err_msg = ""
+    else:
+        status = "rejected"
+        reason = explain
+        err_msg = explain
+        err_code = _ppg_rhythm_infer_error_code(explain) or "REJECTED"
+
+    ppi_field = result.get("ppi_ms")
+    if not request.include_ppi:
+        ppi_field = None
+    ppi_field = _to_builtin_jsonable(ppi_field)
+
+    stats = result.get("statistics") or {}
+    ppi_count = int(stats.get("ppi_count", 0) or 0)
+
+    rhythm = {
+        "type_code": str(result.get("type_code", "")),
+        "diagnosis_name": str(result.get("diagnosis_name", "")),
+        "diagnosis_explain": str(result.get("diagnosis_explain", "")),
+    }
+    lorentz = {
+        "heat2": _to_builtin_jsonable(result.get("lorentz_heat2") or {"X": [], "Y": []}),
+        "heat3": _to_builtin_jsonable(result.get("lorentz_heat3") or {"X": [], "Y": []}),
+    }
+
+    payload: Dict[str, Any] = {
+        "status": status,
+        "reason": reason,
+        "error_code": err_code,
+        "error_message": err_msg,
+        "record_id": request.record_id,
+        "sampling_rate": int(request.sampling_rate),
+        "n_total": int(result.get("n_total", 0)),
+        "n_returned": int(result.get("n_returned", 0)),
+        "rhythm": _to_builtin_jsonable(rhythm),
+        "lorentz": lorentz,
+        "quality": _to_builtin_jsonable(result.get("quality") or {}),
+        "statistics": _to_builtin_jsonable(
+            {
+                **stats,
+                "ppi_count": ppi_count,
+            }
+        ),
+        "cleaned_ppg": _to_builtin_jsonable(result.get("cleaned_ppg") or []),
+        "cleaned_ppg_sample_step": int(result.get("cleaned_ppg_sample_step") or 1),
+        "ppi_ms": ppi_field,
+        "sd1_ms": result.get("sd1_ms"),
+        "sd2_ms": result.get("sd2_ms"),
+        "sd1_sd2_ratio": result.get("sd1_sd2_ratio"),
+        "rhythm_primary_source": str(result.get("rhythm_primary_source") or "track_a_lorentz"),
+        "route_b_degraded": bool(result.get("route_b_degraded", True)),
+        "window_policy_used": str(result.get("window_policy_used") or "end_aligned"),
+        "rhythm_route_b": _to_builtin_jsonable(result.get("rhythm_route_b")),
+        "non_medical": True,
+        "disclaimer": "Result is for wellness reference only, not a medical diagnosis.",
+        "algo_version": "ppg_rhythm_v1",
+    }
+    payload = _to_builtin_jsonable(payload)
+    return JSONResponse(content=jsonable_encoder(payload))
+
+
+@app.post("/api/ppg/hrv/full-report", response_model=PPGHRVFullReportResponse)
+async def ppg_hrv_full_report(request: PPGHRVFullReportRequest):
+    """
+    PPG 综合报告：
+    raw -> 解析/滤波/PPI -> HRV + RR几何域 + DeltaRR时间散点 + SpO2 proxy。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+    if request.sampling_rate < 20:
+        raise HTTPException(status_code=400, detail="sampling_rate 至少为 20Hz")
+
+    try:
+        from algorithms.ppg.hrv_service import PPGHRVService
+        from algorithms.ppg.lorentz_analyzer import compute_sd1_sd2
+        from algorithms.ppg.ppg_parser import parse_bigdata_raw as _parse_bigdata_raw
+        from algorithms.ppg.spo2_proxy import estimate_spo2_proxy
+
+        ppg_values, timestamps = _parse_bigdata_raw(raw)
+        ppg_use, ts_use, n_total, n_returned = _slice_subsample_ppg(
+            ppg_values,
+            timestamps,
+            request.start_idx,
+            request.end_idx,
+            request.max_points,
+        )
+
+        hrv_service = PPGHRVService()
+        result = hrv_service.analyze_from_ppg(
+            ppg_signal=ppg_use,
+            sampling_rate=request.sampling_rate,
+        )
+        result["n_total"] = n_total
+        result["n_returned"] = n_returned
+        result["timestamps"] = ts_use
+        result["point_count"] = len(ppg_use)
+
+        ppi_ms = [float(x) for x in (result.get("ppi_ms") or [])]
+        debug_info = _to_builtin_jsonable(result.get("debug_info", {}) or {})
+        outlier_ratio = float((debug_info or {}).get("outlier_ratio", 0.0) or 0.0)
+
+        x_list = [float(v) for v in ppi_ms[:-1]] if len(ppi_ms) >= 2 else []
+        y_list = [float(v) for v in ppi_ms[1:]] if len(ppi_ms) >= 2 else []
+        points = [{"x_ms": x, "y_ms": y} for x, y in zip(x_list, y_list)]
+        sd1, sd2, sd_ratio = compute_sd1_sd2(x_list, y_list) if len(x_list) > 0 else (None, None, None)
+        rr_debug = _compute_rr_geometry_outlier_debug(x_list, y_list)
+
+        start_ts_ms = _normalize_to_ms_timestamp(ts_use[0]) if ts_use else None
+        ppi_timestamps_ms = _build_ppi_timestamps_ms(ppi_ms, start_ts_ms)
+        delta_ts, delta_rr_ms, scatter_status, anomaly_count = _build_delta_rr_timeline(
+            ppi_ms, ppi_timestamps_ms, outlier_ratio
+        )
+
+        spo2_result = estimate_spo2_proxy(
+            ppg_signal=ppg_use,
+            sampling_rate=request.sampling_rate,
+        )
+
+        payload = {
+            "status": str(result.get("status", "rejected")),
+            "reason": str(result.get("reason", "")),
+            "error_code": str(result.get("error_code", "")),
+            "error_message": str(result.get("error_message", "")),
+            "warning": str(result.get("warning", "")),
+            "record_id": request.record_id,
+            "sampling_rate": int(result.get("sampling_rate", request.sampling_rate)),
+            "summary": {
+                "mean_spo2_proxy": float(spo2_result.get("spo2_proxy_avg", 0.0) or 0.0),
+                "total_anomalies": int(anomaly_count),
+                "status": str(result.get("status", "rejected")),
+            },
+            "rr_geometry": {
+                "poincare_points": points,
+                "sd1_ms": round(sd1, 2) if sd1 is not None else None,
+                "sd2_ms": round(sd2, 2) if sd2 is not None else None,
+                "sd1_sd2_ratio": round(sd_ratio, 4) if sd_ratio is not None else None,
+                "debug_info": rr_debug,
+                "unit": "ms",
+            },
+            "timeline": {
+                "timestamps": delta_ts,
+                "time_diff_points": [
+                    {
+                        "timestamp": int(ts),
+                        "delta_rr_ms": float(d),
+                        "rr_interval_ms": float(rr),
+                        "heart_rate_bpm": float(round(60000.0 / rr, 2)) if float(rr) > 0 else None,
+                        "scatter_status": str(s),
+                        "heart_rate_status": _to_heart_rate_status(str(s), float(rr)),
+                        "point_color": _status_color(_to_heart_rate_status(str(s), float(rr))),
+                    }
+                    for ts, d, s, rr in zip(delta_ts, delta_rr_ms, scatter_status, ppi_ms[1:])
+                ],
+            },
+            "spo2_proxy": {
+                "spo2_proxy_avg": float(spo2_result.get("spo2_proxy_avg", 0.0) or 0.0),
+                "spo2_proxy_min": float(spo2_result.get("spo2_proxy_min", 0.0) or 0.0),
+                "spo2_proxy_max": float(spo2_result.get("spo2_proxy_max", 0.0) or 0.0),
+                "confidence": float(spo2_result.get("confidence", 0.0) or 0.0),
+                "status": str(spo2_result.get("status", "unavailable")),
+                "reason": str(spo2_result.get("reason", "")),
+                "window_count": int(spo2_result.get("window_count", 0) or 0),
+                "sample_count": int(len(ppg_use)),
+                "algo_version": str(spo2_result.get("algo_version", "")),
+            },
+            "quality": {
+                "outlier_ratio": outlier_ratio,
+                "outlier_ratio_level": _outlier_ratio_level(outlier_ratio),
+                "removed_ratio": float((debug_info or {}).get("removed_ratio", 0.0) or 0.0),
+                "signal_quality_score": float(result.get("signal_quality_score", 0.0) or 0.0),
+                "status": str(result.get("status", "rejected")),
+                "debug_info": debug_info,
+            },
+            "chart_semantic": {
+                "poincare_points": {
+                    "x": "RR(n)",
+                    "y": "RR(n+1)",
+                    "unit": "ms",
+                    "source": "/api/ppg/rr/geometry",
+                },
+                "time_diff_points": {
+                    "x": "timestamp",
+                    "y": "RR(n+1)-RR(n)",
+                    "unit": "ms",
+                    "source": "derived_from_ppi_ms",
+                },
+                "rr_timeline": {
+                    "x": "timestamp",
+                    "y": "rr_interval_ms",
+                    "unit": "ms",
+                    "status_field": "heart_rate_status",
+                    "color_field": "point_color",
+                },
+                "status_color_map": {
+                    "normal": _status_color("normal"),
+                    "af_suspected": _status_color("af_suspected"),
+                    "premature_suspected": _status_color("premature_suspected"),
+                    "other_abnormal": _status_color("other_abnormal"),
+                },
+            },
+            "ppi_ms": [float(x) for x in ppi_ms] if request.include_ppi else None,
+            "non_medical": bool(result.get("non_medical", True)),
+            "disclaimer": str(result.get("disclaimer", "Result is for wellness reference only.")),
+            "algo_version": str(result.get("algo_version", "ppg_hrv_v1")),
+        }
+        payload = _to_builtin_jsonable(payload)
+        return JSONResponse(content=jsonable_encoder(payload))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("ppg_hrv_full_report 失败")
+        payload = {
+            "status": "rejected",
+            "reason": "算法执行失败",
+            "error_code": "INTERNAL_ERROR",
+            "error_message": str(e),
+            "warning": "",
+            "record_id": request.record_id,
+            "sampling_rate": int(request.sampling_rate),
+            "summary": {"mean_spo2_proxy": 0.0, "total_anomalies": 0, "status": "rejected"},
+            "rr_geometry": {"poincare_points": [], "sd1_ms": None, "sd2_ms": None, "sd1_sd2_ratio": None, "debug_info": {}, "unit": "ms"},
+            "timeline": {"timestamps": [], "time_diff_points": []},
+            "spo2_proxy": {
+                "spo2_proxy_avg": 0.0,
+                "spo2_proxy_min": 0.0,
+                "spo2_proxy_max": 0.0,
+                "confidence": 0.0,
+                "status": "unavailable",
+                "reason": "算法执行失败",
+                "window_count": 0,
+                "sample_count": 0,
+                "algo_version": "",
+            },
+            "quality": {"outlier_ratio": 0.0, "outlier_ratio_level": "PASS", "removed_ratio": 0.0, "signal_quality_score": 0.0, "status": "rejected", "debug_info": {}},
+            "chart_semantic": {
+                "poincare_points": {"x": "RR(n)", "y": "RR(n+1)", "unit": "ms", "source": "/api/ppg/rr/geometry"},
+                "time_diff_points": {"x": "timestamp", "y": "RR(n+1)-RR(n)", "unit": "ms", "source": "derived_from_ppi_ms"},
+                "rr_timeline": {
+                    "x": "timestamp",
+                    "y": "rr_interval_ms",
+                    "unit": "ms",
+                    "status_field": "heart_rate_status",
+                    "color_field": "point_color",
+                },
+                "status_color_map": {
+                    "normal": _status_color("normal"),
+                    "af_suspected": _status_color("af_suspected"),
+                    "premature_suspected": _status_color("premature_suspected"),
+                    "other_abnormal": _status_color("other_abnormal"),
+                },
+            },
+            "ppi_ms": [] if request.include_ppi else None,
+            "non_medical": True,
+            "disclaimer": "Result is for wellness reference only.",
+            "algo_version": "ppg_hrv_v1",
+        }
+        return JSONResponse(content=jsonable_encoder(payload))
+
+
+@app.post("/api/ppg/hrv/full-report/daily", response_model=PPGHRVFullReportDailyResponse)
+async def ppg_hrv_full_report_daily(request: PPGHRVFullReportDailyRequest):
+    """
+    按设备+日期聚合整晚多段睡眠数据（recordtime 当天）：
+    - 查询 device_rd_bigdata 当日全部 raw（按 updtime 升序）
+    - 聚合后输出 PPG / RR / Lorentz / SpO2 四类图层
+    - sleepv2 仅用于 is_sleep 标记，不参与查询过滤
+    """
+    if request.sampling_rate < 20:
+        raise HTTPException(status_code=400, detail="sampling_rate 至少为 20Hz")
+    try:
+        day_start_ms, day_end_ms = _build_day_window_ms(request.stat_date)
+    except Exception:
+        raise HTTPException(status_code=400, detail="stat_date 必须是 YYYY-MM-DD")
+
+    empty_payload = _empty_daily_series()
+    base_payload: Dict[str, Any] = {
+        "status": "empty_data",
+        "reason": "",
+        "error_code": "",
+        "error_message": "",
+        "device_id": request.device_id,
+        "stat_date": request.stat_date,
+        "window": {"day_start_ts": day_start_ms, "day_end_ts": day_end_ms},
+        "is_sleep": False,
+        "quality_summary": {},
+        "ppi_ms": [] if request.include_ppi else None,
+        "non_medical": True,
+        "disclaimer": "Result is for wellness reference only.",
+        "algo_version": "ppg_hrv_daily_v1",
+    }
+    base_payload.update(empty_payload)
+
+    try:
+        is_sleep, sleep_meta = _query_sleepv2_by_device_day(request.device_id, request.stat_date)
+        base_payload["is_sleep"] = bool(is_sleep)
+        raw_docs = _query_daily_raw_docs(request.device_id, request.stat_date)
+    except Exception as e:
+        logger.exception("daily 查询 Mongo 失败")
+        base_payload.update(
+            {
+                "status": "rejected",
+                "reason": "Mongo 查询失败",
+                "error_code": "MONGO_QUERY_FAILED",
+                "error_message": str(e),
+                "quality_summary": {"sleep_meta": {}},
+            }
+        )
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(base_payload)))
+
+    if not raw_docs:
+        base_payload.update(
+            {
+                "status": "empty_data",
+                "reason": "recordtime 当天无原始数据",
+                "error_code": "NO_RAW_FOR_RECORDTIME",
+                "quality_summary": {"segment_count": 0, "sleep_meta": sleep_meta},
+            }
+        )
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(base_payload)))
+
+    from algorithms.ppg.ppg_parser import parse_bigdata_raw as _parse_bigdata_raw
+    from algorithms.ppg.hrv_service import PPGHRVService
+    from algorithms.ppg.spo2_proxy import build_per_sample_spo2_proxy_series
+
+    all_ppg: List[int] = []
+    all_ts: List[int] = []
+    parse_failed = 0
+    first_parse_error = ""
+    for d in raw_docs:
+        bigdata = d.get("bigdata") or {}
+        raw = str(bigdata.get("raw") or bigdata.get("RAW") or "").strip()
+        if not raw:
+            parse_failed += 1
+            if not first_parse_error:
+                first_parse_error = "raw 为空"
+            continue
+        try:
+            ppg_seg, ts_seg = _parse_bigdata_raw(raw)
+            m = min(len(ppg_seg), len(ts_seg))
+            all_ppg.extend([int(v) for v in ppg_seg[:m]])
+            all_ts.extend([int(v) for v in ts_seg[:m]])
+        except Exception as e:
+            parse_failed += 1
+            if not first_parse_error:
+                first_parse_error = str(e)
+
+    if not all_ppg or not all_ts:
+        base_payload.update(
+            {
+                "status": "empty_data",
+                "reason": "当日原始数据解析失败",
+                "error_code": "RAW_PARSE_FAILED_ALL",
+                "error_message": first_parse_error,
+                "quality_summary": {
+                    "segment_count": len(raw_docs),
+                    "parse_failed_segments": parse_failed,
+                    "sleep_meta": sleep_meta,
+                },
+            }
+        )
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(base_payload)))
+
+    ppg_use, ts_use, n_total, n_returned = _slice_subsample_ppg(
+        all_ppg, all_ts, None, None, request.max_points
+    )
+
+    hrv_service = PPGHRVService()
+    hrv_result = hrv_service.analyze_from_ppg(ppg_signal=ppg_use, sampling_rate=request.sampling_rate)
+    ppi_ms = [float(x) for x in (hrv_result.get("ppi_ms") or [])]
+    debug_info = _to_builtin_jsonable(hrv_result.get("debug_info", {}) or {})
+    outlier_ratio = float((debug_info or {}).get("outlier_ratio", 0.0) or 0.0)
+    start_ts_ms = _normalize_to_ms_timestamp(ts_use[0]) if ts_use else None
+    ppi_ts = _build_ppi_timestamps_ms(ppi_ms, start_ts_ms)
+    delta_ts, delta_rr_ms, scatter_status, _anomaly_count = _build_delta_rr_timeline(ppi_ms, ppi_ts, outlier_ratio)
+    heart_status = [_to_heart_rate_status(s, rr) for s, rr in zip(scatter_status, ppi_ms[1:])]
+    colors = [_status_color(s) for s in heart_status]
+
+    has_valid_rr = len(ppi_ms) >= 2 and len(delta_ts) > 0
+
+    # SpO2 逐点序列（与 ppg_use 等长）
+    spo2_series: Dict[str, Any] = {"X": [], "Y": [], "status": "unavailable", "reason": "未计算"}
+    has_valid_spo2 = False
+    if request.include_spo2:
+        try:
+            series_np, summary = build_per_sample_spo2_proxy_series(ppg_use, sampling_rate=request.sampling_rate)
+            spo2_vals = _float_series_to_jsonable([float(x) for x in series_np.tolist()])
+            spo2_series = {
+                "X": [int(_normalize_to_ms_timestamp(x)) for x in ts_use],
+                "Y": spo2_vals,
+                "status": str(summary.get("status", "unavailable")),
+                "reason": str(summary.get("reason", "")),
+                "spo2_proxy_avg": float(summary.get("spo2_proxy_avg", 0.0) or 0.0),
+                "spo2_proxy_min": float(summary.get("spo2_proxy_min", 0.0) or 0.0),
+                "spo2_proxy_max": float(summary.get("spo2_proxy_max", 0.0) or 0.0),
+                "confidence": float(summary.get("confidence", 0.0) or 0.0),
+                "window_count": int(summary.get("window_count", 0) or 0),
+            }
+            has_valid_spo2 = any(v is not None for v in spo2_vals)
+        except Exception as e:
+            spo2_series = {"X": [], "Y": [], "status": "unavailable", "reason": "估计失败", "error_message": str(e)}
+
+    if not has_valid_rr and not has_valid_spo2:
+        base_payload.update(
+            {
+                "status": "empty_data",
+                "reason": "当日无有效时序点",
+                "error_code": "NO_VALID_POINTS",
+                "error_message": str(hrv_result.get("error_message", "")),
+                "quality_summary": {
+                    "segment_count": len(raw_docs),
+                    "parse_failed_segments": parse_failed,
+                    "sleep_meta": sleep_meta,
+                    "hrv_status": str(hrv_result.get("status", "rejected")),
+                },
+                "spo2_series": spo2_series if request.include_spo2 else {"X": [], "Y": [], "status": "disabled", "reason": "include_spo2=false"},
+            }
+        )
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(base_payload)))
+
+    rr_points = [
+        {
+            "timestamp": int(ts),
+            "delta_rr_ms": float(d),
+            "rr_interval_ms": float(rr),
+            "heart_rate_bpm": float(round(60000.0 / rr, 2)) if float(rr) > 0 else None,
+            "heart_rate_status": str(st),
+            "point_color": str(c),
+        }
+        for ts, d, rr, st, c in zip(delta_ts, delta_rr_ms, ppi_ms[1:], heart_status, colors)
+    ]
+
+    rr_series = {
+        "ppg_rr": {
+            "X": [int(ts) for ts in ppi_ts],
+            "Y": [float(v) for v in ppi_ms],
+        },
+        "ppg_rrcz": {
+            "X": [int(ts) for ts in delta_ts],
+            "Y": [float(v) for v in delta_rr_ms],
+        },
+        "points": rr_points,
+        "ppg_rrcz_abnormal_af": _build_abnormal_segments(delta_ts, heart_status, "af_suspected"),
+        "ppg_rrcz_abnormal_pac": _build_abnormal_segments(delta_ts, heart_status, "premature_suspected"),
+        "ppg_rrcz_abnormal_other": _build_abnormal_segments(delta_ts, heart_status, "other_abnormal"),
+        "status_color_map": {
+            "normal": _status_color("normal"),
+            "af_suspected": _status_color("af_suspected"),
+            "premature_suspected": _status_color("premature_suspected"),
+            "other_abnormal": _status_color("other_abnormal"),
+        },
+    }
+
+    lorentz = _build_lorentz_heats(ppi_ms, ppi_ts)
+
+    payload: Dict[str, Any] = {
+        "status": "ok" if hrv_result.get("status") != "rejected" else "quality_low",
+        "reason": str(hrv_result.get("reason", "估计成功")),
+        "error_code": str(hrv_result.get("error_code", "")),
+        "error_message": str(hrv_result.get("error_message", "")),
+        "device_id": request.device_id,
+        "stat_date": request.stat_date,
+        "window": {"day_start_ts": day_start_ms, "day_end_ts": day_end_ms},
+        "is_sleep": bool(base_payload["is_sleep"]),
+        "ppg_series": {
+            "X": [int(_normalize_to_ms_timestamp(x)) for x in ts_use],
+            "Y": [int(v) for v in ppg_use],
+            "point_count": int(len(ppg_use)),
+            "n_total": int(n_total),
+            "n_returned": int(n_returned),
+        },
+        "rr_series": rr_series,
+        "lorentz": lorentz,
+        "spo2_series": spo2_series,
+        "quality_summary": {
+            "segment_count": len(raw_docs),
+            "parse_failed_segments": parse_failed,
+            "sleep_meta": sleep_meta,
+            "signal_quality_score": float(hrv_result.get("signal_quality_score", 0.0) or 0.0),
+            "removed_ratio": float((debug_info or {}).get("removed_ratio", 0.0) or 0.0),
+            "outlier_ratio": float((debug_info or {}).get("outlier_ratio", 0.0) or 0.0),
+            "hrv_status": str(hrv_result.get("status", "")),
+        },
+        "ppi_ms": [float(x) for x in ppi_ms] if request.include_ppi else None,
+        "non_medical": True,
+        "disclaimer": "Result is for wellness reference only.",
+        "algo_version": "ppg_hrv_daily_v1",
+    }
+
+    if not request.include_ppg:
+        payload["ppg_series"] = {"X": [], "Y": [], "point_count": 0}
+    if not request.include_rr:
+        payload["rr_series"] = empty_payload["rr_series"]
+    if not request.include_lorentz:
+        payload["lorentz"] = empty_payload["lorentz"]
+    if not request.include_spo2:
+        payload["spo2_series"] = {"X": [], "Y": [], "status": "disabled", "reason": "include_spo2=false"}
+
+    payload = _to_builtin_jsonable(payload)
+    return JSONResponse(content=jsonable_encoder(payload))
+
+
+@app.post("/api/ppg/spo2/proxy-from-raw", response_model=PPGSpo2ProxyFromRawResponse)
+async def ppg_spo2_proxy_from_raw(request: PPGSpo2ProxyFromRawRequest):
+    """
+    从 bigdata.raw 直接输出单通道 PPG 的 SpO2 趋势估计。
+    注意：结果为 non_medical，仅用于趋势参考。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+
+    try:
+        from algorithms.ppg.ppg_parser import parse_bigdata_raw as _parse_bigdata_raw
+        from algorithms.ppg.spo2_proxy import estimate_spo2_proxy
+
+        ppg_values, _timestamps = _parse_bigdata_raw(raw)
+        result = estimate_spo2_proxy(
+            ppg_signal=ppg_values,
+            sampling_rate=request.sampling_rate,
+        )
+        return PPGSpo2ProxyFromRawResponse(
+            record_id=request.record_id,
+            spo2_proxy_avg=float(result.get("spo2_proxy_avg", 0.0)),
+            spo2_proxy_min=float(result.get("spo2_proxy_min", 0.0)),
+            spo2_proxy_max=float(result.get("spo2_proxy_max", 0.0)),
+            confidence=float(result.get("confidence", 0.0)),
+            status=str(result.get("status", "unavailable")),
+            reason=str(result.get("reason", "")),
+            window_count=int(result.get("window_count", 0)),
+            sample_count=len(ppg_values),
+            medical_disclaimer=str(result.get("medical_disclaimer", "")),
+            non_medical=bool(result.get("non_medical", True)),
+            algo_version=str(result.get("algo_version", "")),
+            error_message="",
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("ppg_spo2_proxy_from_raw 失败")
+        return PPGSpo2ProxyFromRawResponse(
+            record_id=request.record_id,
+            status="unavailable",
+            reason="算法执行失败",
+            medical_disclaimer="单通道PPG血氧趋势估计（spo2_proxy）仅用于趋势参考，非医疗诊断结果。",
+            non_medical=True,
+            error_message=str(e),
+        )
+
+
+@app.post("/api/ppg/spo2/proxy-series-from-raw", response_model=PPGSpo2ProxySeriesFromRawResponse)
+async def ppg_spo2_proxy_series_from_raw(request: PPGSpo2ProxySeriesFromRawRequest):
+    """
+    解析 bigdata.raw，返回与 PPG 同时间段对齐的逐点 spo2_proxy（及可选 timestamps）。
+    先在完整序列上滑窗估计，再将各窗口 spo2 按置信度加权摊回每个采样点；最后与 parse_bigdata_raw
+    相同规则做 slice / max_points 降采样，保证 ppg、timestamps、spo2_proxy 三者等长。
+    """
+    raw = (request.raw or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="raw 不能为空")
+    try:
+        from algorithms.ppg.ppg_parser import parse_bigdata_raw as _parse_bigdata_raw
+        from algorithms.ppg.spo2_proxy import build_per_sample_spo2_proxy_series
+
+        ppg_values, timestamps = _parse_bigdata_raw(raw)
+    except Exception as e:
+        logger.exception("proxy-series-from-raw 解析失败")
+        raise HTTPException(status_code=422, detail=f"解析失败: {e}") from e
+
+    n_total_all = len(ppg_values)
+    try:
+        series_np, summary = build_per_sample_spo2_proxy_series(
+            ppg_values,
+            sampling_rate=request.sampling_rate,
+        )
+        spo2_full = [float(x) for x in series_np.tolist()]
+    except Exception as e:
+        logger.exception("proxy-series-from-raw 估计失败")
+        return PPGSpo2ProxySeriesFromRawResponse(
+            ok=False,
+            record_id=request.record_id,
+            ppg=[],
+            timestamps=None,
+            spo2_proxy=[],
+            status="unavailable",
+            reason="算法执行失败",
+            sample_count=n_total_all,
+            n_total=n_total_all,
+            n_returned=0,
+            fs_hz=request.fs_hz,
+            medical_disclaimer="单通道PPG血氧趋势估计（spo2_proxy）仅用于趋势参考，非医疗诊断结果。",
+            non_medical=True,
+            error_message=str(e),
+        )
+
+    try:
+        ppg_out, ts_out, spo2_out, n_total, n_returned = _slice_subsample_triplet(
+            ppg_values,
+            timestamps,
+            spo2_full,
+            request.start_idx,
+            request.end_idx,
+            request.max_points,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    ts_field = ts_out if request.include_timestamps else None
+    spo2_json = _float_series_to_jsonable(spo2_out)
+
+    return PPGSpo2ProxySeriesFromRawResponse(
+        ok=True,
+        record_id=request.record_id,
+        ppg=ppg_out,
+        timestamps=ts_field,
+        spo2_proxy=spo2_json,
+        spo2_proxy_avg=float(summary.get("spo2_proxy_avg", 0.0)),
+        spo2_proxy_min=float(summary.get("spo2_proxy_min", 0.0)),
+        spo2_proxy_max=float(summary.get("spo2_proxy_max", 0.0)),
+        confidence=float(summary.get("confidence", 0.0)),
+        status=str(summary.get("status", "unavailable")),
+        reason=str(summary.get("reason", "")),
+        window_count=int(summary.get("window_count", 0)),
+        sample_count=n_total_all,
+        n_total=n_total,
+        n_returned=n_returned,
+        fs_hz=request.fs_hz,
+        medical_disclaimer=str(summary.get("medical_disclaimer", "")),
+        non_medical=bool(summary.get("non_medical", True)),
+        algo_version=str(summary.get("algo_version", "")),
+        error_message="",
+    )
+
+
+def _ecg_result_to_response(result: dict, extra: Optional[dict] = None) -> ECGResponse:
+    """将 ECGAnalysisService 返回的 dict 转为 ECGResponse"""
+    extra = extra or {}
+    # 聚合诊断结论列表（报告单用）
+    conclusions = []
+    rd = (result.get("rhythm_diagnosis") or "").strip()
+    if rd:
+        conclusions.append(rd)
+    conclusions.extend(result.get("conduction_findings") or [])
+    conclusions.extend(result.get("ischemia_findings") or [])
+    conclusions.extend(result.get("other_findings") or [])
+    return ECGResponse(
+        heart_rate=float(result.get("heart_rate", 0)),
+        pr_interval=float(result.get("pr_interval", 0)),
+        qrs_duration=float(result.get("qrs_duration", 0)),
+        qt_interval=float(result.get("qt_interval", 0)),
+        qtc=float(result.get("qtc", 0)),
+        rhythm_type=result.get("rhythm_type", ""),
+        rhythm_diagnosis=result.get("rhythm_diagnosis", ""),
+        conduction_findings=result.get("conduction_findings") or [],
+        ischemia_findings=result.get("ischemia_findings") or [],
+        other_findings=result.get("other_findings") or [],
+        severity=result.get("severity", "unknown"),
+        recommendations=result.get("recommendations") or [],
+        signal_quality=float(result.get("signal_quality", 0)),
+        r_peaks_count=int(result.get("r_peaks_count", 0)),
+        processing_method=result.get("processing_method", ""),
+        error_message=result.get("error_message", ""),
+        diagnosis_conclusions=conclusions,
+        status_distribution=extra.get("status_distribution"),
+        total_samples=extra.get("total_samples"),
+        valid_samples=extra.get("valid_samples"),
+    )
+
+
+@app.post("/api/ecg/analyze", response_model=ECGResponse)
+async def ecg_analyze(request: ECGAnalyzeRequest):
+    """
+    心电图分析（输入已换算为 mV 的信号数组）。
+    至少 250 个点（250Hz 约 1 秒），返回心率、PR/QRS/QT/QTc、心律诊断等。
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        arr = np.array(request.ecg_signal_mv, dtype=float)
+        if len(arr) < 250:
+            raise HTTPException(status_code=400, detail="ECG 信号至少需要 250 个点")
+        result = ecg_service.analyze_signal(arr, sampling_rate=request.sampling_rate)
+        return _ecg_result_to_response(result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"ECG 分析失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"ECG 分析失败: {str(e)}")
+
+
+@app.post("/api/ecg/process_raw", response_model=ECGResponse)
+async def ecg_process_raw(request: ECGRawRequest):
+    """
+    心电图原始数据解析并分析（与 ecg/aaa.py 同套流程）。
+    支持 LH001-91 公式、±3mV 过滤、带通 0.5–40 Hz + 50 Hz 陷波，再走完整诊断。
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        result = ecg_service.process_raw_data(
+            raw_data=request.raw_ecg_data,
+            sampling_rate=request.sampling_rate,
+            vref_mv=request.vref_mv,
+            pga_gain=request.pga_gain,
+            scale_factor=request.scale_factor,
+            filter_status=request.filter_status,
+            use_lh00191_formula=request.use_lh00191_formula,
+            filter_out_of_range_mv=request.filter_out_of_range_mv,
+            range_mv=request.range_mv,
+        )
+        extra = {
+            "status_distribution": result.get("status_distribution"),
+            "total_samples": result.get("total_samples"),
+            "valid_samples": result.get("valid_samples"),
+        }
+        return _ecg_result_to_response(result, extra)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"ECG 原始数据解析/分析失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"ECG 处理失败: {str(e)}")
+
+
+@app.post("/api/ecg/sleep_apnea_screening", response_model=SleepApneaScreeningResponse)
+async def ecg_sleep_apnea_screening(request: SleepApneaScreeningRequest):
+    """
+    睡眠呼吸暂停初筛：从单导联 ECG 提取 EDR → 检测呼吸暂停/低通气事件 → 计算 AHI。
+    不能替代 PSG，仅用于初筛/家庭监测。建议至少 5 分钟 ECG 数据。
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        arr = np.array(request.ecg_signal_mv, dtype=float)
+        if len(arr) < 60 * request.sampling_rate:
+            raise HTTPException(
+                status_code=400,
+                detail="ECG 至少需要 1 分钟数据（sampling_rate × 60 点）",
+            )
+        result = ecg_service.sleep_apnea_screening(
+            ecg_signal=arr,
+            sampling_rate=request.sampling_rate,
+            sleep_hours=request.sleep_hours,
+            include_edr_signal=request.include_edr_signal,
+        )
+        return SleepApneaScreeningResponse(
+            ahi_result=result.get("ahi_result"),
+            events=result.get("events", []),
+            resp_rate_bpm=result.get("resp_rate_bpm"),
+            quality_weights=result.get("quality_weights", []),
+            edr_signal=result.get("edr_signal"),
+            error_message=result.get("error_message", ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"睡眠呼吸暂停初筛失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"初筛失败: {str(e)}")
+
+
+@app.post("/api/ecg/sleep_apnea_screening_v2", response_model=SleepApneaScreeningV2Response)
+async def ecg_sleep_apnea_screening_v2(request: SleepApneaScreeningV2Request):
+    """
+    OSA v2 整晚一次性筛查：
+    - 必填：ECG RR + ACC
+    - 可选：SpO2（优先）、PPG raw（SpO2回退）
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        if request.session_end_ms <= request.session_start_ms:
+            raise HTTPException(status_code=400, detail="session_end_ms 必须大于 session_start_ms")
+        acc = request.acc
+        acc_n = min(len(acc.x), len(acc.y), len(acc.z), len(acc.timestamps_ms))
+        if acc_n < 10:
+            raise HTTPException(status_code=400, detail="ACC 数据不足")
+        ecg_rr = [float(v) for v in request.ecg_rr_ms if float(v) > 0]
+        if len(ecg_rr) < 10:
+            raise HTTPException(status_code=400, detail="ECG RR 数据不足")
+
+        spo2_values = None
+        spo2_ts = None
+        if request.spo2_series is not None:
+            n = min(len(request.spo2_series.values), len(request.spo2_series.timestamps_ms))
+            if n < 10:
+                raise HTTPException(status_code=400, detail="spo2_series 数据不足")
+            spo2_values = [float(v) for v in request.spo2_series.values[:n]]
+            spo2_ts = [int(v) for v in request.spo2_series.timestamps_ms[:n]]
+
+        result = ecg_service.sleep_apnea_screening_v2(
+            device_id=request.device_id,
+            session_start_ms=int(request.session_start_ms),
+            session_end_ms=int(request.session_end_ms),
+            ecg_rr_ms=ecg_rr,
+            acc_x=[float(v) for v in acc.x[:acc_n]],
+            acc_y=[float(v) for v in acc.y[:acc_n]],
+            acc_z=[float(v) for v in acc.z[:acc_n]],
+            acc_timestamps_ms=[int(v) for v in acc.timestamps_ms[:acc_n]],
+            spo2_values=spo2_values,
+            spo2_timestamps_ms=spo2_ts,
+            ppg_raw=request.ppg_raw,
+            temp_celsius=request.temp_celsius,
+            screening_version=request.screening_version,
+        )
+        return SleepApneaScreeningV2Response(**_to_builtin_jsonable(result))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"OSA v2 筛查失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"OSA v2 筛查失败: {str(e)}")
+
+
+@app.post("/api/ppg/sleep_apnea/screening-overnight", response_model=SleepApneaScreeningV2Response)
+async def ppg_sleep_apnea_screening_overnight(request: SleepApneaPpgAccRequest):
+    """
+    整晚 PPG + ACC 睡眠呼吸暂停风险筛查（无 ECG）：
+    - 必填：ppg_raw、ACC
+    - 可选：硬件 spo2_series；无则 SpO2 来自 PPG 代理
+    - 输出结构与 OSA v2 兼容（risk_level、components 含 podi/pt90 等）
+    """
+    try:
+        if request.session_end_ms <= request.session_start_ms:
+            raise HTTPException(status_code=400, detail="session_end_ms 必须大于 session_start_ms")
+        acc = request.acc
+        acc_n = min(len(acc.x), len(acc.y), len(acc.z), len(acc.timestamps_ms))
+        if acc_n < 10:
+            raise HTTPException(status_code=400, detail="ACC 数据不足")
+
+        spo2_values = None
+        spo2_ts = None
+        if request.spo2_series is not None:
+            n = min(len(request.spo2_series.values), len(request.spo2_series.timestamps_ms))
+            if n < 10:
+                raise HTTPException(status_code=400, detail="spo2_series 数据不足")
+            spo2_values = [float(v) for v in request.spo2_series.values[:n]]
+            spo2_ts = [int(v) for v in request.spo2_series.timestamps_ms[:n]]
+
+        result = run_sleep_apnea_ppg_acc_screening(
+            device_id=request.device_id,
+            session_start_ms=int(request.session_start_ms),
+            session_end_ms=int(request.session_end_ms),
+            ppg_raw=request.ppg_raw,
+            acc_x=[float(v) for v in acc.x[:acc_n]],
+            acc_y=[float(v) for v in acc.y[:acc_n]],
+            acc_z=[float(v) for v in acc.z[:acc_n]],
+            acc_timestamps_ms=[int(v) for v in acc.timestamps_ms[:acc_n]],
+            spo2_values=spo2_values,
+            spo2_timestamps_ms=spo2_ts,
+            sampling_rate_ppg=int(request.sampling_rate_ppg),
+            temp_celsius=request.temp_celsius,
+            screening_version=request.screening_version,
+            dominant_sleep_clip_max_hours=request.dominant_sleep_clip_max_hours,
+            dominant_sleep_min_hours=float(request.dominant_sleep_min_hours),
+            ppg_quality_hourly_diag=bool(request.ppg_quality_hourly_diag),
+        )
+        return SleepApneaScreeningV2Response(**_to_builtin_jsonable(result))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"PPG+ACC 睡眠呼吸筛查失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"PPG+ACC 睡眠呼吸筛查失败: {str(e)}")
+
+
+@app.post("/api/ecg/arrhythmia_screening", response_model=ArrhythmiaScreeningResponse)
+async def ecg_arrhythmia_screening(request: ArrhythmiaScreeningRequest):
+    """
+    心律失常初筛：AFib、PVC、VT/VF、AVB 规则分类。不能替代医疗诊断，建议至少 1 分钟 ECG。
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        arr = np.array(request.ecg_signal_mv, dtype=float)
+        if len(arr) < 60 * request.sampling_rate:
+            raise HTTPException(
+                status_code=400,
+                detail="ECG 至少需要 1 分钟数据（sampling_rate × 60 点）",
+            )
+        result = ecg_service.arrhythmia_screening(
+            ecg_signal=arr,
+            sampling_rate=request.sampling_rate,
+        )
+        return ArrhythmiaScreeningResponse(
+            heart_rate=result.get("heart_rate"),
+            hr_label=result.get("hr_label"),
+            afib=result.get("afib"),
+            avb=result.get("avb"),
+            vt_vf=result.get("vt_vf"),
+            pvc_pattern=result.get("pvc_pattern"),
+            rr_features=result.get("rr_features"),
+            beat_count=result.get("beat_count"),
+            pvc_burden_pct=result.get("pvc_burden_pct"),
+            CRITICAL_ALERT=result.get("CRITICAL_ALERT"),
+            error_message=result.get("error_message", ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"心律失常初筛失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"初筛失败: {str(e)}")
+
+
+@app.post("/api/ecg/disease_screening", response_model=DiseaseScreeningResponse)
+async def ecg_disease_screening(request: DiseaseScreeningRequest):
+    """
+    特定疾病初筛：ST 段、QT/QTc/LQTS、T 波、fQRS、TWA。不能替代临床与生化指标，建议至少 1 分钟 ECG。
+    """
+    if ecg_service is None:
+        raise HTTPException(status_code=503, detail="ECG 分析服务未初始化")
+    try:
+        arr = np.array(request.ecg_signal_mv, dtype=float)
+        if len(arr) < 60 * request.sampling_rate:
+            raise HTTPException(
+                status_code=400,
+                detail="ECG 至少需要 1 分钟数据（sampling_rate × 60 点）",
+            )
+        patient_info = {}
+        if request.sex is not None:
+            patient_info["sex"] = request.sex
+        if request.age is not None:
+            patient_info["age"] = request.age
+        result = ecg_service.disease_screening(
+            ecg_signal=arr,
+            sampling_rate=request.sampling_rate,
+            patient_info=patient_info if patient_info else None,
+        )
+        return DiseaseScreeningResponse(
+            heart_rate=result.get("heart_rate"),
+            risk_score=result.get("risk_score", 0),
+            risk_level=result.get("risk_level", "LOW"),
+            alerts=result.get("alerts", []),
+            diagnoses=result.get("diagnoses", {}),
+            error_message=result.get("error_message", ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"特定疾病初筛失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"初筛失败: {str(e)}")
+
+
+@app.post("/api/bp/predict", response_model=BPResponse)
+async def predict_bp(request: BPRequest):
+    """
+    预测血压
+
+    在入口处根据输入参数自动选择算法版本：
+    1. 心率基准算法：提供了 sbp_base 和 dbp_base
+    2. 融合算法：提供了有效的 PPG 和 ECG 信号
+    3. PPG算法：只提供了有效的 PPG 信号
+    4. 基础算法：默认算法
+
+    支持四种模式：
+    1. 心率基准模式：提供 sbp_base、dbp_base（hr_base 首次使用必填，后续可选）
+    2. 基础模式：仅使用基础数据（age, sex, height, weight, waist, hr, spo2，均为可选）
+    3. PPG模式：提供PPG信号，使用PPG特征增强预测
+    4. 融合模式：提供PPG和ECG信号，使用融合算法获得最高精度
+    """
+    if bp_service is None:
+        raise HTTPException(status_code=503, detail="血压分析服务未初始化")
+
+    try:
+        # 准备PPG信号（需要检查信号质量）
+        ppg_signal = None
+        has_ppg = False
+        if request.ppg_signal and len(request.ppg_signal) > 0:
+            ppg_array = np.array(request.ppg_signal)
+            has_ppg = bp_service._is_valid_signal(ppg_array, min_length=100)
+            if has_ppg:
+                ppg_signal = ppg_array
+            else:
+                logger.warning(f"PPG信号无效，将不使用PPG算法")
+
+        # 准备ECG信号（需要检查信号质量）
+        ecg_signal = None
+        has_ecg = False
+        if request.ecg_signal and len(request.ecg_signal) > 0:
+            ecg_array = np.array(request.ecg_signal)
+            has_ecg = bp_service._is_valid_signal(ecg_array, min_length=250)
+            if has_ecg:
+                ecg_signal = ecg_array
+            else:
+                logger.warning(f"ECG信号无效，将不使用ECG算法")
+
+        # 根据输入参数选择算法版本（优先级：心率基准 > 融合 > PPG > 基础）
+        result = None
+
+        # 优先级1: 心率基准算法
+        if request.sbp_base and request.sbp_base > 0 and request.dbp_base and request.dbp_base > 0:
+            # 检查是否首次使用（数据库无历史数据）
+            has_history = bp_service.has_hr_history(request.user_id)
+            if not has_history and (request.hr_base is None or request.hr_base <= 0):
+                error_msg = "首次使用心率基准算法，请提供心率基准值 (hr_base)"
+                logger.error(f"{error_msg} (user={request.user_id})")
+                raise HTTPException(status_code=400, detail=error_msg)
+
+            logger.info(f"使用心率基准算法 (user={request.user_id}, hr={request.hr}, "
+                       f"sbp_base={request.sbp_base}, dbp_base={request.dbp_base}, hr_base={request.hr_base})")
+            result = bp_service.predict_hr_based(
+                user_id=request.user_id,
+                hr=request.hr,
+                sbp_base=request.sbp_base,
+                dbp_base=request.dbp_base,
+                hr_base=request.hr_base if request.hr_base and request.hr_base > 0 else None,
+                record_id=request.record_id
+            )
+
+        # 优先级2: 融合算法
+        elif has_ppg and has_ecg:
+            logger.info(f"使用融合算法 (user={request.user_id})")
+            result = bp_service.predict_fusion(
+                user_id=request.user_id,
+                hr=request.hr,
+                ppg_signal=ppg_signal,
+                ecg_signal=ecg_signal,
+                ppg_sampling_rate=request.ppg_sampling_rate,
+                ecg_sampling_rate=request.ecg_sampling_rate,
+                age=request.age if request.age and request.age > 0 else None,
+                sex=request.sex if request.sex is not None and request.sex >= 0 else None,
+                height=request.height if request.height and request.height > 0 else None,
+                weight=request.weight if request.weight and request.weight > 0 else None,
+                waist=request.waist if request.waist and request.waist > 0 else None,
+                spo2=request.spo2 if request.spo2 and request.spo2 > 0 else None,
+                record_id=request.record_id
+            )
+
+        # 优先级3: PPG算法
+        elif has_ppg:
+            logger.info(f"使用PPG算法 (user={request.user_id})")
+            result = bp_service.predict_ppg(
+                user_id=request.user_id,
+                hr=request.hr,
+                ppg_signal=ppg_signal,
+                ppg_sampling_rate=request.ppg_sampling_rate,
+                age=request.age if request.age and request.age > 0 else None,
+                sex=request.sex if request.sex is not None and request.sex >= 0 else None,
+                height=request.height if request.height and request.height > 0 else None,
+                weight=request.weight if request.weight and request.weight > 0 else None,
+                waist=request.waist if request.waist and request.waist > 0 else None,
+                spo2=request.spo2 if request.spo2 and request.spo2 > 0 else None,
+                record_id=request.record_id
+            )
+
+        # 默认: 基础算法
+        else:
+            logger.info(f"使用基础算法 (user={request.user_id})")
+            result = bp_service.predict_base(
+                user_id=request.user_id,
+                hr=request.hr,
+                age=request.age if request.age and request.age > 0 else None,
+                sex=request.sex if request.sex is not None and request.sex >= 0 else None,
+                height=request.height if request.height and request.height > 0 else None,
+                weight=request.weight if request.weight and request.weight > 0 else None,
+                waist=request.waist if request.waist and request.waist > 0 else None,
+                spo2=request.spo2 if request.spo2 and request.spo2 > 0 else None,
+                record_id=request.record_id
+            )
+
+        # 构造响应
+        response = BPResponse(
+            sbp=result['sbp'],
+            dbp=result['dbp'],
+            confidence=result['confidence'],
+            risk_level=result['risk_level'],
+            category=result['category'],
+            bmi=result.get('bmi', 0.0),
+            algorithm_version=result.get('algorithm_version', 'base'),
+            features={
+                'ppg_features': result.get('ppg_features', {}),
+                'ecg_features': result.get('ecg_features', {}),
+                'factors': result.get('factors', {})
+            },
+            error_message=result.get('error_message', ''),
+            model_loaded=result.get('model_loaded', False)
+        )
+
+        logger.info(f"BP prediction: {result['sbp']:.1f}/{result['dbp']:.1f} mmHg, "
+                   f"algorithm={result.get('algorithm_version', 'base')}")
+        return response
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"BP prediction failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"预测失败: {str(e)}")
+
+
+@app.post("/api/bp/predict/batch", response_model=BPBatchResponse)
+async def predict_bp_batch(request: BPBatchRequest):
+    """
+    批量预测血压（基于一天的心率数据）
+
+    根据戒指上报的一天心率数据（288个点，间隔5分钟），批量预测血压。
+    当前仅支持心率基准算法（hr_based）。
+
+    Args:
+        request: 批量预测请求，包含：
+            - user_id: 用户ID
+            - hr_list: 心率列表数据（start_time, list[288个值], time_interval=5）
+            - sbp_base, dbp_base: 基准血压
+            - hr_base: 心率基准值（首次使用必填，后续可选）
+            - age, sex, height, weight, waist: 基础数据（可选）
+
+    Returns:
+        批量预测结果，包含每个时间点的血压预测值
+    """
+    if bp_service is None:
+        raise HTTPException(status_code=503, detail="血压分析服务未初始化")
+
+    try:
+        # 验证算法类型
+        if request.algorithm_type != "hr_based":
+            raise HTTPException(
+                status_code=400,
+                detail=f"批量预测目前仅支持 'hr_based' 算法，当前: {request.algorithm_type}"
+            )
+
+        # 验证心率列表不为空
+        if not request.hr_list.list or len(request.hr_list.list) < 1:
+            raise HTTPException(
+                status_code=400,
+                detail="心率列表不能为空，至少需要1个心率数据点"
+            )
+
+        # 检查是否首次使用（数据库无历史数据）
+        has_history = bp_service.has_hr_history(request.user_id)
+        if not has_history and (request.hr_base is None or request.hr_base <= 0):
+            error_msg = "首次使用心率基准算法，请提供心率基准值 (hr_base)"
+            logger.error(f"{error_msg} (user={request.user_id})")
+            raise HTTPException(status_code=400, detail=error_msg)
+
+        logger.info(f"开始批量预测 (user={request.user_id}, count={len(request.hr_list.list)}, "
+                   f"sbp_base={request.sbp_base}, dbp_base={request.dbp_base}, hr_base={request.hr_base})")
+
+        # 调用批量预测服务
+        result = bp_service.predict_hr_based_batch(
+            user_id=request.user_id,
+            hr_list=request.hr_list.list,
+            start_time=request.hr_list.start_time,
+            time_interval=request.hr_list.time_interval,
+            sbp_base=request.sbp_base,
+            dbp_base=request.dbp_base,
+            hr_base=request.hr_base if request.hr_base and request.hr_base > 0 else None,
+            record_id=request.record_id
+        )
+
+        # 构造响应
+        response = BPBatchResponse(
+            user_id=request.user_id,
+            total_count=result['total_count'],
+            success_count=result['success_count'],
+            failed_count=result['failed_count'],
+            algorithm_version=result.get('algorithm_version', 'hr_based'),
+            results=[
+                BPBatchItem(
+                    timestamp=item['timestamp'],
+                    hr=item['hr'],
+                    sbp=item['sbp'],
+                    dbp=item['dbp'],
+                    confidence=item['confidence'],
+                    risk_level=item['risk_level'],
+                    category=item['category']
+                )
+                for item in result['results']
+            ],
+            error_message=result.get('error_message', ''),
+            model_loaded=result.get('model_loaded', False)
+        )
+
+        logger.info(f"批量预测完成 (user={request.user_id}, success={result['success_count']}/{result['total_count']})")
+        return response
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"批量预测失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"批量预测失败: {str(e)}")
+
+
+@app.post("/api/temperature/assess", response_model=TemperatureAssessResponse)
+async def temperature_assess(request: TemperatureAssessRequest):
+    """
+    体温/身体异常单次评估。
+    基于个人基线 + Z-score 组合 + 2/3 条规则，输出健康评分与是否触发「身体异常」预警。
+    基线未就绪时返回 baseline_ready=False 与提示文案。
+    """
+    if temperature_service is None:
+        raise HTTPException(status_code=503, detail="体温监测服务未初始化")
+    try:
+        result = temperature_service.assess(
+            user_id=request.user_id,
+            temp_wrist=request.temp_wrist,
+            temp_env=request.temp_env,
+            hr_rest=request.hr_rest,
+            hrv_rmssd=request.hrv_rmssd,
+            is_rest=request.is_rest,
+            is_sleep=request.is_sleep,
+            timestamp=request.timestamp,
+            record_id=request.record_id,
+            save_record=True,
+        )
+        return TemperatureAssessResponse(
+            baseline_ready=result.get("baseline_ready", False),
+            health_score=result.get("health_score", 0.0),
+            z_temp=result.get("z_temp", 0.0),
+            z_hr=result.get("z_hr", 0.0),
+            z_diff=result.get("z_diff", 0.0),
+            alert_triggered=result.get("alert_triggered", False),
+            alert_level=result.get("alert_level", "normal"),
+            message=result.get("message", ""),
+            condition_flags=result.get("condition_flags", {}),
+            conditions_met=result.get("conditions_met", 0),
+            baseline=result.get("baseline", {}),
+            error_message=result.get("error_message", ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"体温评估失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"体温评估失败: {str(e)}")
+
+
+@app.post("/api/temperature/assess/batch", response_model=TemperatureBatchResponse)
+async def temperature_assess_batch(request: TemperatureBatchRequest):
+    """
+    体温/身体异常批量评估（如 24h 曲线）。
+    先写入所有点，再对每点做评估（共用同一段历史与基线）。
+    """
+    if temperature_service is None:
+        raise HTTPException(status_code=503, detail="体温监测服务未初始化")
+    try:
+        points = []
+        for p in request.points:
+            points.append({
+                "timestamp": p.timestamp,
+                "input_data": {
+                    "temp_wrist": p.temp_wrist,
+                    "temp_env": p.temp_env,
+                    "hr_rest": p.hr_rest,
+                    "is_rest": p.is_rest,
+                    "is_sleep": p.is_sleep,
+                },
+                "record_id": p.record_id,
+            })
+        result = temperature_service.assess_batch(
+            user_id=request.user_id,
+            points=points,
+            dev_id=request.dev_id,
+        )
+        return TemperatureBatchResponse(
+            baseline_ready=result.get("baseline_ready", False),
+            total_count=result.get("total_count", 0),
+            results=result.get("results", []),
+            alert_triggered_any=result.get("alert_triggered_any", False),
+            error_message=result.get("error_message", ""),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"体温批量评估失败: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"体温批量评估失败: {str(e)}")
+
+
+@app.post("/api/motion/status", response_model=MotionStatusResponse)
+async def motion_status(request: MotionStatusRequest):
+    try:
+        f = MotionFeatures(
+            spm=float(request.spm or 0.0),
+            avg_hr=float(request.avg_hr or 0.0),
+            speed_kmh=float(request.speed_kmh or 0.0),
+            delta_steps=int(request.delta_steps or 0),
+            duration_minutes=float(request.duration_minutes or 0.0),
+            is_sleep=bool(request.is_sleep),
+            wear_state=int(request.wear_state or 0),
+        )
+        r = determine_motion_status(f)
+        return MotionStatusResponse(
+            status=r.status,
+            confidence=float(r.confidence),
+            reason=r.reason,
+            features=r.features,
+        )
+    except Exception as e:
+        logger.error(f"motion_status failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/fatigue/evaluate", response_model=FatigueEvaluateResponse)
+async def fatigue_evaluate(request: FatigueEvaluateRequest):
+    """
+    独立疲劳度评估（fatigue_v1）：与 ``POST /api/ppg/health/aggregate-window`` 中 ``scores.fatigue`` 同一套规则。
+    """
+    try:
+        from algorithms.fatigue import compute_fatigue_score
+
+        fatigue = compute_fatigue_score(
+            float(request.rmssd_ms),
+            float(request.total_power),
+            request.baseline or {},
+        )
+        _persist_fatigue_result_if_configured(
+            user_id=request.persist_user_id,
+            record_id=request.persist_record_id,
+            source="fatigue_evaluate",
+            fatigue=dict(fatigue),
+            rmssd_ms=float(request.rmssd_ms),
+            total_power=float(request.total_power),
+            baseline=dict(request.baseline or {}),
+        )
+        return FatigueEvaluateResponse(
+            fatigue=_to_builtin_jsonable(fatigue),
+            algo_version="fatigue_engine_v1",
+            disclaimer="Result is for wellness reference only, not a medical diagnosis.",
+        )
+    except Exception as e:
+        logger.error("fatigue_evaluate failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/stress/evaluate", response_model=StressEvaluateResponse)
+async def stress_evaluate(request: StressEvaluateRequest):
+    """
+    独立压力评估（stress_v1）：与 ``POST /api/ppg/health/aggregate-window`` 中 ``scores.stress`` 同一套规则。
+    """
+    try:
+        from algorithms.ppg.window_health_service import compute_stress_v1
+
+        stress = compute_stress_v1(
+            request.ppi_ms,
+            float(request.sdnn_ms),
+            float(request.lf_hf_ratio),
+        )
+        return StressEvaluateResponse(
+            stress=_to_builtin_jsonable(stress),
+            algo_version="stress_engine_v1",
+            disclaimer="Result is for wellness reference only, not a medical diagnosis.",
+        )
+    except Exception as e:
+        logger.error("stress_evaluate failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/stress/evaluate-from-raw", response_model=StressEvaluateFromRawResponse)
+async def stress_evaluate_from_raw(request: StressEvaluateFromRawRequest):
+    """
+    单跳压力：raw → 与 ``POST /api/ppg/health/aggregate-window`` 相同管道，仅返回压力及窗口元数据。
+    """
+    try:
+        from algorithms.ppg.window_health_service import WindowHealthService
+
+        baseline = request.baseline or {}
+        svc = WindowHealthService(sampling_rate_ppg=int(request.sampling_rate_ppg or 125))
+        result = svc.analyze(
+            raw_ppg_b64gzip=str(request.raw or "").strip(),
+            baseline=baseline,
+            ecg_rr_ms=request.ecg_rr_ms,
+            rolling_rr_5min_ms=request.rolling_rr_5min_ms,
+            rolling_rr_30min_ms=request.rolling_rr_30min_ms,
+        )
+        result["record_id"] = request.record_id
+        stress = (result.get("scores") or {}).get("stress") or {}
+        return StressEvaluateFromRawResponse(
+            ok=bool(result.get("ok", False)),
+            window_status=str(result.get("window_status", "INVALID")),
+            window_reason=str(result.get("window_reason", "")),
+            record_id=request.record_id,
+            signal_quality_score=float(result.get("signal_quality_score") or 0.0),
+            stress=_to_builtin_jsonable(stress),
+            error_message=str(result.get("error_message", "")),
+            algo_version=str(result.get("algo_version", "window_health_v1")),
+            score_version=str(result.get("score_version", "scores_v1")),
+            baseline_version=str(result.get("baseline_version", "none")),
+            disclaimer="Result is for wellness reference only, not a medical diagnosis.",
+        )
+    except Exception as e:
+        logger.error("stress_evaluate_from_raw failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/internal/fatigue/baseline/suggest", response_model=FatigueBaselineSuggestResponse)
+async def internal_fatigue_baseline_suggest(
+    http_request: Request,
+    body: FatigueBaselineSuggestRequest,
+):
+    """
+    内网：从 Mongo ``HRV_FACT_MONGO_COLLECTION`` 读取该用户近期 HRV 事实，筛质量后取 RMSSD/total_power 中位数，
+    生成可直接并入 ``POST /api/fatigue/evaluate`` / ``aggregate-window`` 的 ``baseline`` 片段。
+    鉴权：``X-Internal-Token`` = ``HEALTH_ALGO_INTERNAL_TOKEN``。
+    """
+    _require_internal_algo_token(http_request)
+    if not config.MONGODB_ENABLED:
+        raise HTTPException(status_code=503, detail="MongoDB disabled")
+    try:
+        from pymongo import MongoClient
+
+        from algorithms.fatigue.hrv_fact_baseline import compute_median_baseline_patch
+
+        coll_name = getattr(config, "HRV_FACT_MONGO_COLLECTION", "algo_hrv_fact")
+        cli = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=8000)
+        try:
+            cur = (
+                cli[config.MONGODB_DB_NAME][coll_name]
+                .find({"user_id": body.user_id})
+                .sort("created_at", -1)
+                .limit(int(body.lookback_limit))
+            )
+            docs = list(cur)
+        finally:
+            cli.close()
+        patch, err = compute_median_baseline_patch(
+            docs,
+            min_signal_quality=float(body.min_signal_quality_score),
+            min_samples=int(body.min_samples),
+            include_quality_low=bool(body.include_quality_low),
+        )
+        if err or not patch:
+            return FatigueBaselineSuggestResponse(
+                baseline_ready=False,
+                baseline={},
+                effective_sample_count=0,
+                message=err or "无有效样本",
+            )
+        n = int(patch.get("baseline_sample_count") or 0)
+        return FatigueBaselineSuggestResponse(
+            baseline_ready=True,
+            baseline=_to_builtin_jsonable(patch),
+            effective_sample_count=n,
+            message="",
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("internal_fatigue_baseline_suggest failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/api/ppg/health/aggregate-window", response_model=WindowHealthAggregateResponse)
+async def ppg_health_aggregate_window(request: WindowHealthAggregateRequest):
+    """
+    30分钟轮询窗口聚合（V1）：
+    - 输入：1分钟 raw(base64+gzip .proppg)
+    - HRV 主输入：PPG
+    - 回退：仅当 PPG 无法得到有效结果时使用 ECG RR
+    """
+    try:
+        from algorithms.ppg.window_health_service import WindowHealthService
+
+        service = WindowHealthService(sampling_rate_ppg=int(request.sampling_rate_ppg or 125))
+        result = service.analyze(
+            raw_ppg_b64gzip=str(request.raw or "").strip(),
+            baseline=request.baseline or {},
+            ecg_rr_ms=request.ecg_rr_ms or None,
+            rolling_rr_5min_ms=request.rolling_rr_5min_ms or None,
+            rolling_rr_30min_ms=request.rolling_rr_30min_ms or None,
+        )
+        result["record_id"] = request.record_id
+        result["algo_version"] = str(result.get("algo_version", "window_health_v1"))
+        result["score_version"] = str(result.get("score_version", "scores_v1"))
+        result["baseline_version"] = str(result.get("baseline_version", "none"))
+        result.setdefault("error_message", "")
+        _persist_fatigue_aggregate_if_configured(request, result)
+        return WindowHealthAggregateResponse(**_to_builtin_jsonable(result))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"ppg_health_aggregate_window failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"窗口聚合失败: {str(e)}")
+
+
+@app.post("/api/internal/ppg/health/aggregate-window-latest-by-user")
+async def internal_ppg_aggregate_window_latest_by_user(
+    http_request: Request,
+    request_body: InternalAggregateLatestByUserRequest,
+):
+    """
+    内网：Mongo 拉取多条含 raw 的 PPG/PPG_PACK 候选，按睡眠包（``sleep_*``）优先、再 254、再 255，
+    依次用与 aggregate-window 相同的标准做窗口聚合；**不降低** HRV（如 min PPI 120）阈值，
+    短片段失败则自动换下一候选直至成功或耗尽。
+    鉴权：Header ``X-Internal-Token`` = ``HEALTH_ALGO_INTERNAL_TOKEN``。
+    """
+    _require_internal_algo_token(http_request)
+    pool = [
+        d
+        for d in _query_ppg_aggregate_candidate_docs(
+            request_body.uid,
+            request_body.devid,
+            request_body.category,
+            limit=50,
+        )
+        if _doc_has_non_empty_ppg_raw(d)
+    ]
+    candidates = _prioritize_ppg_aggregate_docs(pool)
+    if not candidates:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "ok": False,
+                "error_code": "NO_PPG_PACK_RAW",
+                "error_message": "未找到含 PPG raw 的 category 记录；可能从未上报或已超过约30天保留被清理",
+                "source": None,
+            },
+        )
+
+    from algorithms.ppg.ppg_parser import samples_from_blwiiteer_ppg_category255
+    from algorithms.ppg.window_health_service import WindowHealthService
+
+    service = WindowHealthService(sampling_rate_ppg=int(request_body.sampling_rate_ppg or 125))
+    skipped: List[Dict[str, Any]] = []
+    last_result: Optional[Dict[str, Any]] = None
+    last_trace: Optional[Dict[str, Any]] = None
+
+    for doc in candidates:
+        bigdata = doc.get("bigdata") or {}
+        raw = str(bigdata.get("raw") or bigdata.get("RAW") or "").strip()
+        if not raw:
+            continue
+        trace = _source_trace_from_rd_doc(doc)
+        pre255 = None
+        if int(doc.get("category") or 0) == 255:
+            pre255 = samples_from_blwiiteer_ppg_category255(
+                raw,
+                bigdata.get("data") if bigdata.get("data") is not None else bigdata.get("Data"),
+            )
+        try:
+            result = service.analyze(
+                raw_ppg_b64gzip=raw,
+                baseline=request_body.baseline or {},
+                ecg_rr_ms=None,
+                rolling_rr_5min_ms=None,
+                rolling_rr_30min_ms=None,
+                ppg_samples_pre=pre255,
+            )
+        except Exception as ex:
+            logger.warning(
+                "aggregate-window-latest: skip rid=%s fname=%s err=%s",
+                trace.get("mongo_record_id"),
+                trace.get("fname"),
+                ex,
+            )
+            skipped.append(
+                {
+                    "mongo_record_id": trace.get("mongo_record_id"),
+                    "fname": trace.get("fname"),
+                    "error": str(ex),
+                }
+            )
+            continue
+
+        last_result = result
+        last_trace = trace
+
+        if result.get("ok"):
+            result["record_id"] = trace.get("mongo_record_id")
+            result["algo_version"] = str(result.get("algo_version", "window_health_v1"))
+            result["score_version"] = str(result.get("score_version", "scores_v1"))
+            result["baseline_version"] = str(result.get("baseline_version", "none"))
+            result.setdefault("error_message", "")
+            result["source"] = trace
+            if len(candidates) > 1 or skipped:
+                result["pick_meta"] = {
+                    "candidates_total": len(candidates),
+                    "skipped_before_ok": len(skipped),
+                    "skipped_tail": skipped[-8:],
+                }
+            return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(result)))
+
+        if _aggregate_window_try_next_candidate(result):
+            skipped.append(
+                {
+                    "mongo_record_id": trace.get("mongo_record_id"),
+                    "fname": trace.get("fname"),
+                    "window_reason": result.get("window_reason"),
+                    "error_message": (result.get("error_message") or "")[:240],
+                }
+            )
+            logger.info(
+                "aggregate-window-latest: try next after rid=%s reason=%s",
+                trace.get("mongo_record_id"),
+                result.get("window_reason"),
+            )
+            continue
+
+        result["record_id"] = trace.get("mongo_record_id")
+        result["algo_version"] = str(result.get("algo_version", "window_health_v1"))
+        result["score_version"] = str(result.get("score_version", "scores_v1"))
+        result["baseline_version"] = str(result.get("baseline_version", "none"))
+        result.setdefault("error_message", "")
+        result["source"] = trace
+        if skipped:
+            result["pick_meta"] = {
+                "candidates_total": len(candidates),
+                "skipped_before_fail": len(skipped),
+                "skipped_tail": skipped[-8:],
+            }
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(result)))
+
+    if last_result is not None and last_trace is not None:
+        last_result["record_id"] = last_trace.get("mongo_record_id")
+        last_result["algo_version"] = str(last_result.get("algo_version", "window_health_v1"))
+        last_result["score_version"] = str(last_result.get("score_version", "scores_v1"))
+        last_result["baseline_version"] = str(last_result.get("baseline_version", "none"))
+        last_result.setdefault("error_message", "")
+        last_result["source"] = last_trace
+        last_result["pick_meta"] = {
+            "candidates_total": len(candidates),
+            "exhausted_all_candidates": True,
+            "skipped_tail": skipped[-12:],
+        }
+        return JSONResponse(content=jsonable_encoder(_to_builtin_jsonable(last_result)))
+
+    if skipped:
+        return JSONResponse(
+            content=jsonable_encoder(
+                _to_builtin_jsonable(
+                    {
+                        "ok": False,
+                        "window_status": "INVALID",
+                        "window_reason": "WINDOW_INVALID",
+                        "error_message": "所有候选均无法完成试算（解析异常或不可恢复错误），见 pick_meta",
+                        "hrv_signal_source": "PPG",
+                        "algo_version": "window_health_v1",
+                        "score_version": "scores_v1",
+                        "baseline_version": "none",
+                        "pick_meta": {
+                            "candidates_total": len(candidates),
+                            "skipped_tail": skipped[-12:],
+                        },
+                    }
+                )
+            ),
+        )
+
+    return JSONResponse(
+        status_code=404,
+        content={
+            "ok": False,
+            "error_code": "NO_PPG_PACK_RAW",
+            "error_message": "候选记录 raw 均为空",
+            "source": None,
+        },
+    )
+
+
+@app.post("/api/achievement/evaluate", response_model=AchievementEvaluateResponse)
+async def achievement_evaluate(request: AchievementEvaluateRequest):
+    """
+    成就评估（最小可用版本）
+    - 输入由上游（如 SWAdminService）从 device_record/materialize 侧聚合得到
+    - 输出建议发放的勋章/积分；由上游做幂等落库与快照刷新
+    """
+    try:
+        details = {
+            "rule_steps_3d_10k": {"met": False, "evidence": []},
+            "rule_sleep_hours": {"met": False, "sleep_hours": float(request.sleep_hours or 0.0)},
+        }
+
+        award_badges: List[AchievementAwardBadge] = []
+        award_points: List[AchievementAwardPoints] = []
+
+        # 规则1：连续3天 10000步（steps_goal_3d_10k）
+        ok3 = True
+        ev = []
+        if len(request.last_3d_steps) < 3:
+            ok3 = False
+        for d in request.last_3d_steps[:3]:
+            step = int(d.last_step or 0)
+            ev.append({"day": d.day, "last_step": step})
+            if step < 10000:
+                ok3 = False
+        details["rule_steps_3d_10k"] = {"met": bool(ok3), "evidence": ev}
+        if ok3:
+            award_badges.append(AchievementAwardBadge(
+                badge_key="steps_goal_3d_10k",
+                meta={"rule": "last_step>=10000 for 3 days", "evidence": ev, "stat_date": request.stat_date},
+            ))
+            award_points.append(AchievementAwardPoints(
+                points=10,
+                kind="achievement_points",
+                source_type="achievement_algo",
+                source_id=f"steps_goal_3d_10k@{request.stat_date}",
+                meta={"badge_key": "steps_goal_3d_10k", "rule": "last_step>=10000 for 3 days", "stat_date": request.stat_date},
+            ))
+
+        # 规则2：睡眠>=6.5h（sleep_quality_up）
+        h = float(request.sleep_hours or 0.0)
+        met_sleep = h >= 6.5
+        details["rule_sleep_hours"] = {"met": bool(met_sleep), "sleep_hours": h, "threshold": 6.5, "stat_date": request.stat_date}
+        if met_sleep:
+            award_badges.append(AchievementAwardBadge(
+                badge_key="sleep_quality_up",
+                meta={"rule": "sleep_hours>=6.5 (sleepv2)", "sleep_hours": h, "stat_date": request.stat_date},
+            ))
+            award_points.append(AchievementAwardPoints(
+                points=5,
+                kind="achievement_points",
+                source_type="achievement_algo",
+                source_id=f"sleep_quality_up@{request.stat_date}",
+                meta={"badge_key": "sleep_quality_up", "rule": "sleep_hours>=6.5 (sleepv2)", "sleep_hours": h, "stat_date": request.stat_date},
+            ))
+
+        return AchievementEvaluateResponse(
+            ok=True,
+            algo_version="achv-engine-v0",
+            award_badges=award_badges,
+            award_points=award_points,
+            details=details,
+        )
+    except Exception as e:
+        logger.error(f"achievement_evaluate failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        app,
+        host=config.HTTP_HOST,
+        port=config.HTTP_PORT,
+        log_level=config.LOG_LEVEL.lower()
+    )
+

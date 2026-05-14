@@ -1,0 +1,517 @@
+tui 使用教程
+G:\需要加密的文件\health_algo_engine\docs\心脏  去到目录，帮我评审算法需求文档
+评审结果写入目录文档
+去到目录  G:\需要加密的文件\swagentservice-bug2   【你截图里「这些」指标，可以分成两类理解：**已经够条件算出来的**，和 **底层数据不够所以显示「-- / 数据不足」的**。
+## 已有数值的（不依赖你“戴很久”）
+- **心脏稳定性指数 40、心率变异性 11ms、高血压风险 45%**  
+  有 HRV/血压/心率等一部分结构化结果时，LLM 或上游就能先写出这类结论。
+- **心脏年龄 63 岁**  
+  算法门控只要拿到**有效心率**（以及可选的血压、SDNN、外周阻力等）就能用公式算；你界面里那段「算法门控：已按可复现公式将心脏年龄从 52 校正为约 63…」说明：**报告已经生成**，只是 LLM 先写了 52，被门控按公式改成了 63。  
+  这和「戴满多少天」无关，和**当时库里是否已有心率等**有关。
+## 显示「-- / 数据不足」的（你红框外的三块）
+- **心脏负荷指数**  
+- **心输出量**  
+- **外周血管阻力**  
+这些通常依赖 **PPG 脉搏波分析 / 血流动力学** 里算出的结构化字段。服务端对 PPG 深度分析有 **至少约 100 个采样点** 一类门槛；点数不够、或 `device_rd_bigdata` 里没有可用波形/特征、或提取失败时，这几项就会一直是「数据不足」，**和心脏年龄是否已显示可以不同步**——所以你会看到：**心脏年龄已有，旁边几项仍是 --**。
+---
+**总结成一句话**：  
+「这些」里，**心脏年龄**只要心率（等）到位就可以很快有；**负荷 / 心输出量 / 外周阻力**要等 **足够好的 PPG（或等价）数据跑通算法**，否则就会长期 `--`，**不是**「再戴几天心脏年龄才会变完整」那种一条时间线。
+另外：界面上直接露出「算法门控」全文偏**内部审计话术**，若产品上要更友好，应在 App 或报告渲染层改成用户能看懂的说明（代码里门控的 `audit_message` 本来就是给日志/质检用的）。若你希望改文案或隐藏该句，可以说一下是改后端返回还是只改前端展示。】评估问题出在哪里
+把上面任务以plan模式开启工作
+@.deepseek/pastes/paste-2026-05-13-113235-8ec73175.md
+好，   "_algorithm_quality_gate": {
+            "heart_age": {
+                "enabled": true,
+                "skipped": false,
+                "skip_reason": null,
+                "report_years": 36,
+                "algorithm_years": 42,
+                "gap": 6,
+                "passed": true,
+                "auto_corrected": false,
+                "formula": "心脏年龄 = 实际年龄 + (心率偏移系数) + (血压负荷系数) + (外周阻力系数) - (HRV保护系数)",
+                "coefficients": {
+                    "心率偏移系数": 0.2,
+                    "血压负荷系数": 4.5,
+                    "外周阻力系数": 0.0,
+                    "HRV保护系数": 3.0
+                },
+                "inputs_used": {
+                    "actual_age": 40,
+                    "heart_rate": 71.0,
+                    "systolic_bp": 165.0,
+                    "diastolic_bp": 70.0,
+                    "systemic_vascular_resistance": 0.0,
+                    "stroke_volume_variation": 0.0,
+                    "hrv_sdnn": 267.92,
+                    "hrv_rmssd": 0.0
+                }
+            },  这个有用吗
+@.deepseek/pastes/paste-2026-05-13-114656-deb2be88.md
+@.deepseek/pastes/paste-2026-05-13-114714-6fc3b228.md
+需要
+有的。**`health_algo_engine`** 里已经有一条「直接拿 ECG 数据算」的链路，主要在这些位置：
+- **`algorithms/ecg/ecg_service.py`**：`ECGAnalysisService.analyze_signal`（已是 **mV** 波形）、`process_raw_data`（先解析 `code|flag,...` 再分析）
+- **`algorithms/ecg/ecg_parser.py`**：把 Mongo/bigdata 那种字符串解析成 **numpy 一维电压序列（mV）**
+- **`http_api.py`**：`POST /api/ecg/analyze`（`ecg_signal_mv`）、`POST /api/ecg/process_raw`（`raw_ecg_data` 字符串）
+---
+### 「ECG 数据类型」在这里指什么
+1. **物理含义 / 单位**  
+   进入算法核心（`ECGProcessor` / 诊断）的是 **单导联电压序列，单位 mV**（文档和字段名都叫 `ecg_signal_mv`）。
+2. **原始上传形态（未换算前）**  
+   与业务侧一致：**字符串**  
+   `"code|flag,code|flag,..."`  
+   `parse_lh001_91_data` 里只保留 **flag 为 0 或 1** 的点。
+3. **NumPy 里的 dtype**  
+   - 解析结果显式写了 **`dtype=float`**（在常见环境下即 **`float64`**）：
+```109:109:g:\需要加密的文件\health_algo_engine\algorithms\ecg\ecg_parser.py
+    return np.array(valid_voltages, dtype=float)
+```
+   - 老路径 `mv_values` 用 **`np.array(mv_values)`** 不写 dtype，由 Python `float` 列表推断，一般也是 **float64**。
+   - HTTP **`/api/ecg/analyze`** 里对 JSON 列表转数组用的是 **`dtype=float`**，同样是 **float64** 语义：
+```2755:2758:g:\需要加密的文件\health_algo_engine\http_api.py
+        arr = np.array(request.ecg_signal_mv, dtype=float)
+        if len(arr) < 250:
+            raise HTTPException(status_code=400, detail="ECG 信号至少需要 250 个点")
+        result = ecg_service.analyze_signal(arr, sampling_rate=request.sampling_rate)
+```
+4. **采样率（不是 dtype，但和「数据是什么」强相关）**  
+   工程默认 **`DEFAULT_FS = 250` Hz**，HTTP 请求里默认也是 **250**：
+```17:18:g:\需要加密的文件\health_algo_engine\algorithms\ecg\ecg_parser.py
+DEFAULT_FS = 250  # 采样率 250Hz
+DEFAULT_TRIM_SECONDS = 2  # 裁剪前2秒
+```
+```1428:1436:g:\需要加密的文件\health_algo_engine\http_api.py
+    sampling_rate: int = Field(250, description="采样率（Hz），默认 250")
+...
+    sampling_rate: int = Field(250, description="采样率（Hz）")
+```
+---
+**一句话**：仓库里「直接算」的 ECG，在数组层面是 **`numpy` 一维、`dtype=float`（实际即 float64）、单位为 mV、默认按 250Hz 解释**；原始串则是 **`code|flag` 的文本**，经 `ecg_parser` 换成上述数组后再进 `ECGAnalysisService`。若你问的「类型」是指业务 Mongo 字段类型，那是 **字符串里的采样点编码**，不是 int16 波形文件。
+查下ecg的device_rd_bigdata category
+device_rd_bigdata 是mongodb的表  category 是字段  我想知道ecg的数据的类型 bigdata.fname  文件名称  会包含ecg
+找到ecg的算法链路，我要算出心电图，给到客户端。之前做过，就是用的239的数据
+G:\需要加密的文件\TKIOTExtSmartWearable   在这个下面的 web服务跟踪下，看下具体api和数据格式
+G:\需要加密的文件\TKIOTExtSmartWearable\SWWebService  web服务在这里
+(venv) PS G:\需要加密的文件\health_algo_engine> py -3 scripts/ecg_process_raw_from_mongo_by_uid.py --uid 677db5330dbae9108b318231 --dry-run
+--- doc #1 _id=698bd807dbdaabb65d5353f3 updtime=2026-02-11 01:14:47 recordtime=2026-02-11 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=104598  chars, freq(猜测采样率)=250, 预览: '8386966|0,5275135|3,12569215|3,12107007|3,12579250|0,2997311|3,16767512|1,13613951|3,4194066|0,965311|3,4187103|1,106643…'
+--- doc #2 _id=698bd7a2dbdaabb65d5353f2 updtime=2026-02-11 01:13:06 recordtime=2026-02-11 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=100936  chars, freq(猜测采样率)=250, 预览: '0|0,0|0,16319|3,16777215|3,832|0,0|0,16775807|3,12582911|3,16762560|0,12582912|0,15423|3,12582911|3,16761344|0,0|0,13247…'
+--- doc #3 _id=698aa31b8ec93e504bba122e updtime=2026-02-10 03:16:43 recordtime=2026-02-10 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=103456  chars, freq(猜测采样率)=250, 预览: '16764496|0,14827455|3,8384248|0,589759|3,12578332|3,5570495|3,12579281|1,10452927|3,12580669|0,4718591|3,16777119|1,7258…'
+(venv) PS G:\需要加密的文件\health_algo_engine>
+https://www.heartvoice.com.cn/diagnosis.html  怎么算出这样的心电图
+客户端的事情我们不需要做我们只需要做后端的事情，给到客户端数据就好。他们通过echart生成
+写  /plan G:\需要加密的文件\TKIOTExtSmartWearable  让后你要清楚现有技术架构，应为接口最终通过web服务给到客户端
+我想知道你的服务链路
+构建计划
+给我测试脚本和接口文档
+ecg的数据从哪里来的
+我是说你测试脚本
+py -3 scripts/ecg_process_raw_from_mongo_by_uid.py --uid 677db5330dbae9108b318231 --base-url http://127.0.0.1:8012  能拿到同样的数据格式吗
+(venv) PS G:\需要加密的文件\health_algo_engine>  py -3 scripts/ecg_process_raw_from_mongo_by_uid.py --uid 677db5330dbae9108b318231 --base-url http://127.0.0.1:8012
+--- doc #1 _id=698bd807dbdaabb65d5353f3 updtime=2026-02-11 01:14:47 recordtime=2026-02-11 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=104598  chars, freq(猜测采样率)=250, 预览: '8386966|0,5275135|3,12569215|3,12107007|3,12579250|0,2997311|3,16767512|1,13613951|3,4194066|0,965311|3,4187103|1,106643…'
+    HTTP 200 http://127.0.0.1:8012/api/ecg/process_raw
+    response keys (前12个): ['heart_rate', 'pr_interval', 'qrs_duration', 'qt_interval', 'qtc', 'rhythm_type', 'rhythm_diagnosis', 'conduction_findings', 'ischemia_findings', 'other_findings', 'severity', 'recommendations']
+    heart_rate=44.510385756676556 signal_quality=0.8
+--- doc #2 _id=698bd7a2dbdaabb65d5353f2 updtime=2026-02-11 01:13:06 recordtime=2026-02-11 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=100936  chars, freq(猜测采样率)=250, 预览: '0|0,0|0,16319|3,16777215|3,832|0,0|0,16775807|3,12582911|3,16762560|0,12582912|0,15423|3,12582911|3,16761344|0,0|0,13247…'
+    HTTP 200 http://127.0.0.1:8012/api/ecg/process_raw
+    response keys (前12个): ['heart_rate', 'pr_interval', 'qrs_duration', 'qt_interval', 'qtc', 'rhythm_type', 'rhythm_diagnosis', 'conduction_findings', 'ischemia_findings', 'other_findings', 'severity', 'recommendations']
+    heart_rate=76.98887938408896 signal_quality=0.8
+--- doc #3 _id=698aa31b8ec93e504bba122e updtime=2026-02-10 03:16:43 recordtime=2026-02-10 devid=6915527310cd2cc97cee32bf ---
+    bigdata.data 长度=103456  chars, freq(猜测采样率)=250, 预览: '16764496|0,14827455|3,8384248|0,589759|3,12578332|3,5570495|3,12579281|1,10452927|3,12580669|0,4718591|3,16777119|1,7258…'
+    HTTP 200 http://127.0.0.1:8012/api/ecg/process_raw
+    response keys (前12个): ['heart_rate', 'pr_interval', 'qrs_duration', 'qt_interval', 'qtc', 'rhythm_type', 'rhythm_diagnosis', 'conduction_findings', 'ischemia_findings', 'other_findings', 'severity', 'recommendations']
+    heart_rate=141.70040485829958 signal_quality=0.8 我没拿到我啊
+G:\需要加密的文件\health_algo_engine\ecg_results.jsonl   ecg数据是模拟的话说ecg原始数据计算出来的
+给我web服务的api接口文档
+POST /api/ecg/analyze
+```
+**说明**: SWWebService 反代到 health_algo_engine:8012，完整文档见 `ECG_API.md`。
+**请求体**:
+```json
+{
+  "ecg_signal_mv": [0.12, 0.15, 0.11, ...],
+  "sampling_rate": 250,
+  "user_id": "507f1f77bcf86cd799439011",
+  "record_id": "698bd807..."
+}
+```
+**响应字段**:
+```json
+{
+  "heart_rate": 72.5,
+  "pr_interval": 156.0,
+  "qrs_duration": 88.0,
+  "qt_interval": 380.0,
+  "qtc": 410.0,
+  "rhythm_type": "窦性心律",
+  "rhythm_diagnosis": "窦性心律，心率73次/分",
+  "conduction_findings": [],
+  "ischemia_findings": [],
+  "other_findings": [],
+  "severity": "normal",
+  "recommendations": ["心电图基本正常，建议定期复查"],
+  "signal_quality": 0.85,
+  "r_peaks_count": 42,
+  "r_peaks": [135, 332, 529, ...],
+  "ecg_signal_mv": [0.12, 0.15, 0.13, ...],
+  "diagnosis_conclusions": ["窦性心律", "心电图正常"],
+  "processing_method": "neurokit",
+  "error_message": ""
+}    这个数据我怎么从web传给你， "ecg_signal_mv": [0.12, 0.15, 0.11, ...],
+链路你搞清楚，手表上报ecg数据，存库239类型。我传用户信息你你去库里拿来分析。给我分析结果。怎么要web服务传你 ecg呢
+我说的客户端是web服务
+怎么了
+写python脚本验证
+重启了
+SWWebService  有写这个接口没
+测试需要启动那几个服务
+2026/05/13 15:49:45 service/HealthAlgoEngineAPI.go:168 [I] [HealthAlgoEngine: POST /api/ecg/analyze_by_uid  ? (2ms) -> http://127.0.0.1:8012/api/ecg/analyze_by_uid  ]      INFO:     127.0.0.1:50742 - "POST /api/ecg/analyze_by_uid%20%20 HTTP/1.1" 404 Not Found
+claude code 的skills 你可以用不
+给我一个skills 的使用场景说明文档  类似于help 现在太多了我都不知道咋用
+C:\Users\Admin\.deepseek  能写入到这里不  我执行/命令行就可以打开  你给我命令行起名字
+不能自定义命令行吗  /flanche
+可以，/flanche
+flanche
+呃体验很差劲啊，你还问我，你不是应该先给我菜单吗
+对吗  我/flanche  你就出菜单
+flanche
+【【重要说明】】
+@.deepseek/pastes/paste-2026-05-14-093110-4d8c8239.md
+"心脏专项分析": [
+                    {
+                        "indicatorName": "心脏稳定性指数",
+                        "currentValue": "--",
+                        "valueStatus": "--",
+                        "referenceRange": "--",
+                        "cdssLevel": "--",
+                        "clinicalSignificance": "数据不足",
+                        "healthAdvice": "建议完善心电图检查。",
+                        "peerComparison": "--",
+                        "comparisonIndicator": "--",
+                        "accuracy": 0
+                    },
+                    {
+                        "indicatorName": "心脏年龄",
+                        "currentValue": "--",
+                        "valueStatus": "--",
+                        "referenceRange": "--",
+                        "cdssLevel": "--",
+                        "clinicalSignificance": "数据不足",
+                        "healthAdvice": "建议完善心脏评估。",
+                        "peerComparison": "--",
+                        "comparisonIndicator": "--",
+                        "accuracy": 0
+                    },
+                    {
+                        "indicatorName": "心脏负荷指数",
+                        "currentValue": "--",
+                        "valueStatus": "--",
+                        "referenceRange": "--",
+                        "cdssLevel": "--",
+                        "clinicalSignificance": "数据不足",
+                        "healthAdvice": "建议完善心脏评估。",
+                        "peerComparison": "--",
+                        "comparisonIndicator": "--",
+                        "accuracy": 0
+                    },
+                    {
+                        "indicatorName": "高血压风险指数",
+                        "currentValue": "--",
+                        "valueStatus": "--",
+                        "referenceRange": "--",
+                        "cdssLevel": "--",
+                        "clinicalSignificance": "数据不足",
+                        "healthAdvice": "建议监测血压。",
+                        "peerComparison": "--",
+                        "comparisonIndicator": "--",
+                        "accuracy": 0
+                    },
+                    {
+                        "indicatorName": "心输出量",
+                        "currentValue": "4.21 L/min",
+                        "valueStatus": "偏低",
+                        "referenceRange": "4.5-6.0 L/min",
+                        "cdssLevel": "低风险",
+                        "clinicalSignificance": "心输出量偏低，可能与心率偏低有关。",
+                        "healthAdvice": "关注心率变化，适当有氧运动。",
+                        "peerComparison": "低于同龄人平均0.8L/min",
+                        "comparisonIndicator": "↓",
+                        "accuracy": 85
+                    },
+                    {
+                        "indicatorName": "外周血管阻力",
+                        "currentValue": "1670.62 dyn·s·cm⁻⁵",
+                        "valueStatus": "正常偏高",
+                        "referenceRange": "800-1600 dyn·s·cm⁻⁵",
+                        "cdssLevel": "低风险",
+                        "clinicalSignificance": "略高于正常，提示血管弹性稍差。",
+                        "healthAdvice": "控制体重，低盐饮食，戒烟。",
+                        "peerComparison": "高于同龄人平均120 dyn·s·cm⁻⁵",
+                        "comparisonIndicator": "↑",
+                        "accuracy": 85
+                    },
+                    {
+                        "indicatorName": "心率变异性",
+                        "currentValue": "29 ms",
+                        "valueStatus": "轻度降低",
+                        "referenceRange": ">30 ms（SDNN）",
+                        "cdssLevel": "中等风险",
+                        "clinicalSignificance": "HRV降低，自主神经功能受损，与熬夜、吸烟有关。",
+                        "healthAdvice": "改善睡眠，戒烟，减压。",
+                        "peerComparison": "低于同龄人平均15ms",
+                        "comparisonIndicator": "↓",
+                        "accuracy": 90
+                    },
+                    {
+                        "indicatorName": "心律异常指数",
+                        "currentValue": "--",
+                        "valueStatus": "--",
+                        "referenceRange": "--",
+                        "cdssLevel": "--",
+                        "clinicalSignificance": "数据不足",
+                        "healthAdvice": "建议动态心电图监测。",
+                        "peerComparison": "--",
+                        "comparisonIndicator": "--",
+                        "accuracy": 0
+                    },
+                    {
+                        "indicatorName": "血管弹性指数",
+                        "currentValue": "0.552（AIx）",
+                        "valueStatus": "升高",
+                        "referenceRange": "<25%（中老年）",
+                        "cdssLevel": "中等风险",
+                        "clinicalSignificance": "增强指数偏高，提示血管僵硬，动脉硬化风险增加。",
+                        "healthAdvice": "有氧运动，控制血压体重，戒烟。",
+                        "peerComparison": "高于同龄人平均0.15",
+                        "comparisonIndicator": "↑",
+                        "accuracy": 85
+                    }
+                ],   心脏年龄和心脏负荷指数话说没数据
+@.deepseek/pastes/paste-2026-05-14-093907-313aef81.md
+"PPG数据": {
+            "记录时间": "2026-05-14",
+            "PPG平均值": 24341.18,
+            "PPG最大值": 1151975,
+            "PPG最小值": -98505,
+            "PPG数据点数": 55640,
+            "数据时间戳": 1778716755
+        },   ppg的数据在健康报告里面只剩这么多信息了  【 "心脏专项分析": [
+                {
+                    "indicatorName": "心脏稳定性指数",
+                    "currentValue": "--",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "",
+                    "healthAdvice": "",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                },
+                {
+                    "indicatorName": "心脏年龄",
+                    "currentValue": "35岁",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "心脏年龄较实际年龄大 4 岁，提示心脏负荷或调节能力需关注",
+                    "healthAdvice": "建议保持规律作息，适度有氧运动，并持续关注血压与心率变化；如有胸闷、心悸或头晕等不适，请及时就医。",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                },
+                {
+                    "indicatorName": "心脏负荷指数",
+                    "currentValue": "--",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "",
+                    "healthAdvice": "",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                },
+                {
+                    "indicatorName": "高血压风险指数",
+                    "currentValue": "30%",
+                    "valueStatus": "中风险",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "血压偏高，肥胖等因素增加高血压风险",
+                    "healthAdvice": "减重、限盐、戒烟、运动。",
+                    "peerComparison": "30%，高于同龄人平均10%",
+                    "comparisonIndicator": "↑",
+                    "accuracy": 70
+                },
+                {
+                    "indicatorName": "心输出量",
+                    "currentValue": "--",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "",
+                    "healthAdvice": "",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                },
+                {
+                    "indicatorName": "外周血管阻力",
+                    "currentValue": "--",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "",
+                    "healthAdvice": "",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                },
+                {
+                    "indicatorName": "心率变异性",
+                    "currentValue": "49 ms",
+                    "valueStatus": "正常偏低",
+                    "referenceRange": ">30 ms（SDNN）",
+                    "cdssLevel": "低风险",
+                    "clinicalSignificance": "SDNN 49 ms处于正常范围下限，提示自主神经调节功能一般。",
+                    "healthAdvice": "建议增加有氧运动、改善睡眠、减少压力以提升HRV。",
+                    "peerComparison": "49 ms，高于同龄人平均5 ms",
+                    "comparisonIndicator": "↑",
+                    "accuracy": 70
+                },
+                {
+                    "indicatorName": "心律异常指数",
+                    "currentValue": "0%",
+                    "valueStatus": "低风险",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "近期筛查未见心律异常。",
+                    "healthAdvice": "保持监测。",
+                    "peerComparison": "0%，与同龄人平均持平",
+                    "comparisonIndicator": "=",
+                    "accuracy": 80
+                },
+                {
+                    "indicatorName": "血管弹性指数",
+                    "currentValue": "--",
+                    "valueStatus": "数据不足",
+                    "referenceRange": "",
+                    "cdssLevel": "",
+                    "clinicalSignificance": "",
+                    "healthAdvice": "",
+                    "peerComparison": "",
+                    "comparisonIndicator": "",
+                    "accuracy": 0
+                }
+            ],】这些数据都出现了问题    【INFO:app.crud.crud_health_report:[generate_health_report_with_ai]  开始并行调用西医Agent和中医Agent...
+INFO:app.crud.crud_health_report:[西医Agent] ✂️ 已删除睡眠原始数据（已在enhanced_user_prompt中解析）
+WARNING:app.crud.crud_health_report:[中医Agent] ⚠️ PPG数据中无'PPG原始数据'字段
+INFO:app.crud.crud_health_report:[中医Agent]  PPG数据结构: ['记录时间', 'PPG平均值', 'PPG最大值', 'PPG最小值', 'PPG数据点数', '数据时间戳']
+INFO:app.crud.crud_health_report:[西医Agent] 开始生成报告...
+INFO:app.llm_client:调用DeepSeek模型生成内容...
+DEBUG:app.llm_client:DeepSeek请求参数: model=deepseek-chat, temperature=1.0, max_tokens=8000
+INFO:app.crud.crud_health_report:[中医Agent] 开始分析...
+2026-05-14 09:50:23.358 | INFO     | app.agents.tcm_agent:analyze:533 -  [中医Agent] 开始分析...
+2026-05-14 09:50:23.358 | INFO     | app.agents.tcm_agent:analyze:538 -  [中医Agent] 提示词长度: 9642 字符
+INFO:app.llm_client:调用DeepSeek模型生成内容...
+DEBUG:app.llm_client:DeepSeek请求参数: model=deepseek-chat, temperature=0.8, max_tokens=8000
+INFO:httpx:HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+INFO:app.llm_client:✓ DeepSeek成功返回，长度: 7086 字符
+INFO:app.llm_client:✓ JSON解析成功
+2026-05-14 09:50:45.878 | INFO     | app.agents.tcm_agent:analyze:551 - ✅ [中医Agent] 分析完成
+INFO:app.crud.crud_health_report:[中医Agent] ✅ 分析完成
+INFO:app.llm_client:✓ DeepSeek成功返回，长度: 21871 字符
+INFO:app.llm_client:✓ JSON解析成功
+INFO:app.crud.crud_health_report:[西医Agent] ✅ 报告生成完成 (键: ['健康分析'])
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] ⏱️  并行执行耗时: 41.44秒
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] ✅ 中医分析已成功注入
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] ✓ 报告生成完成
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] 返回类型: <class 'dict'>
+INFO:app.api.endpoints.users: [性能统计] AnalysisAgent: 0.00秒, LLM生成: 41.50秒, 总计: 41.50秒
+INFO:app.api.endpoints.users:⏱️  完整生成时间: 42427.92ms
+INFO:app.api.endpoints.users:✅ 用户画像已保存到MongoDB（仅记录，不使用缓存）: 695c795b40c9dcc3b24b8534
+INFO:app.analysis.health_report_algorithm_gate:[algorithm_gate] 心脏年龄缺失，已由算法注入: algorithm=35
+WARNING:app.api.endpoints.users:⚠️ [算法门控] 心脏年龄门控失败（已忽略）: unsupported operand type(s) for -: 'NoneType' and 'int'
+Traceback (most recent call last):
+  File "/home/swagentservice/app/api/endpoints/users.py", line 860, in generate_health_report
+    apply_heart_age_algorithm_gate(
+  File "/home/swagentservice/app/analysis/health_report_algorithm_gate.py", line 332, in apply_heart_age_algorithm_gate
+    gap = abs(report_years - alg_years)
+              ~~~~~~~~~~~~~^~~~~~~~~~~
+TypeError: unsupported operand type(s) for -: 'NoneType' and 'int'
+WARNING:app.analysis.health_report_organ_risk_quality_gate:[organ_risk_gate] 未通过: passed=False issues=1
+INFO:app.api.endpoints.users:✅ 健康报告已保存到api_logs: 695c795b40c9dcc3b24b8534
+INFO:app.api.endpoints.users:ℹ️ [质量验证] 已禁用 (ENABLE_QUALITY_VALIDATION=false)
+INFO:app.api.endpoints.users: [健康评分] 开始计算健康评分...
+INFO:app.api.endpoints.users: [健康评分] integrated_data 状态: 是否为空=False, 键数=39
+INFO:app.api.endpoints.users: [健康评分] integrated_data 键列表: ['出生日期', '性别', '真实姓名', '电话', '邮箱', '身高', '体重', '腰围', '标称血压', '血型', '血糖基准值空腹', '在患疾病', '疾病历史', '家族病史', '药物过敏史', '食物过敏史', '个人习惯', '近7天尿酸', '血脂', '当前心率', '当前血压', '当前血氧', '当前体温', '当前血糖', '当前步数', '当前HRV', '当前疲劳度', '呼吸率', '体压', '睡眠数据', '佩戴状态', '电池', 'PPG数据', '体压记录', '体压摘要', '最近体压', '心脏健康筛查', '缺失数据提示', '器官维度_未来30天疾病概率']
+INFO:app.api.endpoints.users: [健康评分] 检测到扁平数据结构,直接从integrated_data提取
+INFO:app.api.endpoints.users: [健康评分] 从字符串解析睡眠数据: 总时长=0h, 深睡比例=0.00
+INFO:app.api.endpoints.users: [健康评分] 从生日计算年龄: 31岁 (来源: 1994-09-20)
+INFO:app.api.endpoints.users: [健康评分] 实际数据值:
+INFO:app.api.endpoints.users:  - 年龄: 31岁, 性别: male
+INFO:app.api.endpoints.users:  - 身高: 170.0cm, 体重: 86.0kg
+INFO:app.api.endpoints.users:  - 心率: 86bpm, 血氧: 97%
+INFO:app.api.endpoints.users:  - 日均步数: 1642步
+INFO:app.api.endpoints.users:  - 睡眠时长: 7小时, 深睡比例: 0.2
+INFO:app.services.health_score_calculator:✅ 健康评分计算完成: 总分=56.0, 生活方式=63.0, 身体素质=75.0
+INFO:app.api.endpoints.users:✅ [健康评分] 计算完成: 总分=56.0, 生活方式=63, 身体素质=75
+INFO:app.api.endpoints.users:⏰ [健康闹钟] 开始生成...
+INFO:app.services.health_alarm_service:✅ 健康闹钟生成完成: 共11条提醒
+INFO:app.api.endpoints.users:✅ [健康闹钟] 生成完成: 共11条提醒 (紧急0, 重要0, 一般3, 提示8)
+INFO:     172.16.156.220:45028 - "POST /api/generate_health_report HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37050 - "GET /docs HTTP/1.1" 200 OK
+】线上日志
+INFO:app.api.endpoints.users: [AnalysisAgent] ========== 开始深度分析健康数据 ==========
+INFO:app.analysis.ppg_analyzer:✓ PPGAnalyzer 初始化完成，采样频率: 125Hz
+INFO:app.agents.analysis_agent:✓ AnalysisAgent 初始化完成（RAG未启用）
+INFO:app.api.endpoints.users: [AnalysisAgent] 实例化完成，准备调用 analyze() 方法
+INFO:app.agents.analysis_agent: [AnalysisAgent] 开始分析健康数据
+INFO:app.agents.analysis_agent:✓ [preprocess_data] PPG数据提取: 原始数据点数=0, 统计点数=55640
+INFO:app.agents.analysis_agent:✓ 数据预处理完成
+INFO:app.agents.analysis_agent:✓ 核心指标计算完成
+INFO:app.agents.analysis_agent: [_analyze_ppg] PPG数据检查: 类型=<class 'list'>, 长度=0
+INFO:app.agents.analysis_agent: [_analyze_ppg] 用户信息: 年龄=31, 性别=male, 身高=170.0cm
+WARNING:app.agents.analysis_agent:⚠️ [_analyze_ppg] PPG数据不足: 长度=0, 需要至少100个数据点
+INFO:app.agents.analysis_agent:✓ PPG分析完成
+INFO:app.agents.analysis_agent:✓ 风险评估完成
+INFO:app.agents.analysis_agent:✓ 异常检测完成，发现 0 个异常
+INFO:app.agents.analysis_agent:✓ 同龄人对比完成
+INFO:app.agents.analysis_agent:✅ [AnalysisAgent] 分析完成
+INFO:app.api.endpoints.users: [AnalysisAgent] analyze() 返回类型: <class 'dict'>
+INFO:app.api.endpoints.users: [AnalysisAgent] analyze() 返回键: ['success', 'preprocessed_data', 'core_indicators', 'ppg_analysis', 'risk_assessment', 'anomalies', 'peer_comparison', 'analysis_metadata']
+INFO:app.api.endpoints.users: [AnalysisAgent] success 标志: True
+INFO:app.api.endpoints.users:✅ [AnalysisAgent] 分析完成 (耗时: 0.01秒)
+INFO:app.api.endpoints.users:   - 核心指标数: 6
+INFO:app.api.endpoints.users:   - PPG分析状态: insufficient_data
+INFO:app.api.endpoints.users:   - 风险评估数: 5
+INFO:app.api.endpoints.users:   - 异常检测数: 0
+INFO:app.api.endpoints.users:[FLANCHE-5]  调用 generate_health_report_with_ai user_id=695c795b40c9dcc3b24b8534 device_id=None
+INFO:app.api.endpoints.users:[FLANCHE-5] integrated_data 有 PPG数据: True user_id=695c795b40c9dcc3b24b8534 device_id=None
+INFO:app.api.endpoints.users:[FLANCHE-5] PPG数据类型: <class 'dict'> user_id=695c795b40c9dcc3b24b8534 device_id=None
+INFO:app.api.endpoints.users:[FLANCHE-5] PPG数据键: ['记录时间', 'PPG平均值', 'PPG最大值', 'PPG最小值', 'PPG数据点数', '数据时间戳'] user_id=695c795b40c9dcc3b24b8534 device_id=None
+INFO:app.api.endpoints.users:[FLANCHE-5] PPG数据点数: 55640 user_id=695c795b40c9dcc3b24b8534 device_id=None
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] 开始生成健康报告
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] user_prompt类型: <class 'str'>
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai] integrated_data类型: <class 'dict'>
+INFO:app.crud.crud_health_report:[generate_health_report_with_ai]  analyzed_data类型: <class 'dict'>
+INFO:app.crud.crud_health_report:
+什么原因导致ppg特征提取失败
+把ppg获取数据从拿最新一条改成拿凌晨3点左右的那一条
+查下按目前是条件，ppg解析的是那条数据，我把原始数据给你看下为什么ppg解析不出来
+按目前条件ppg解析查询的mongosql 给我我看用的那条ppg
+查询结果为空，你可以mcp 连接monogdb不
+updtime  有具体时间
+但这个时间+8才是北京时间
+怎么了
+好
+updtime  +8才是北京时间
+2026-05-13T16:31:04.000+00:00  这是updtime的具体时间   其实是要+8个小时
+我说的是加8个小时啊

@@ -1,0 +1,1507 @@
+{
+  "matches": [
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 4,
+      "line": "# Called by \"git receive-pack\" with arguments: refname sha1-old sha1-new",
+      "context_before": [
+        "#!/bin/sh",
+        "#",
+        "# An example hook script to block unannotated tags from entering."
+      ],
+      "context_after": [
+        "#",
+        "# To enable this hook, rename this file to \"update\".",
+        "#"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 28,
+      "line": "refname=\"$1\"",
+      "context_before": [
+        "#",
+        "",
+        "# --- Command line"
+      ],
+      "context_after": [
+        "oldrev=\"$2\"",
+        "newrev=\"$3\"",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 40,
+      "line": "if [ -z \"$refname\" -o -z \"$oldrev\" -o -z \"$newrev\" ]; then",
+      "context_before": [
+        "\texit 1",
+        "fi",
+        ""
+      ],
+      "context_after": [
+        "\techo \"usage: $0 <ref> <oldrev> <newrev>\" >&2",
+        "\texit 1",
+        "fi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 70,
+      "line": "case \"$refname\",\"$newrev_type\" in",
+      "context_before": [
+        "\tnewrev_type=$(git cat-file -t $newrev)",
+        "fi",
+        ""
+      ],
+      "context_after": [
+        "\trefs/tags/*,commit)",
+        "\t\t# un-annotated tag",
+        "\t\tshort_refname=${refname##refs/tags/}"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 73,
+      "line": "\t\tshort_refname=${refname##refs/tags/}",
+      "context_before": [
+        "case \"$refname\",\"$newrev_type\" in",
+        "\trefs/tags/*,commit)",
+        "\t\t# un-annotated tag"
+      ],
+      "context_after": [
+        "\t\tif [ \"$allowunannotated\" != \"true\" ]; then",
+        "\t\t\techo \"*** The un-annotated tag, $short_refname, is not allowed in this repository\" >&2",
+        "\t\t\techo \"*** Use 'git tag [ -a | -s ]' for tags you want to propagate.\" >&2"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 75,
+      "line": "\t\t\techo \"*** The un-annotated tag, $short_refname, is not allowed in this repository\" >&2",
+      "context_before": [
+        "\t\t# un-annotated tag",
+        "\t\tshort_refname=${refname##refs/tags/}",
+        "\t\tif [ \"$allowunannotated\" != \"true\" ]; then"
+      ],
+      "context_after": [
+        "\t\t\techo \"*** Use 'git tag [ -a | -s ]' for tags you want to propagate.\" >&2",
+        "\t\t\texit 1",
+        "\t\tfi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 89,
+      "line": "\t\tif [ \"$allowmodifytag\" != \"true\" ] && git rev-parse $refname > /dev/null 2>&1",
+      "context_before": [
+        "\t\t;;",
+        "\trefs/tags/*,tag)",
+        "\t\t# annotated tag"
+      ],
+      "context_after": [
+        "\t\tthen",
+        "\t\t\techo \"*** Tag '$refname' already exists.\" >&2",
+        "\t\t\techo \"*** Modifying a tag is not allowed in this repository.\" >&2"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 91,
+      "line": "\t\t\techo \"*** Tag '$refname' already exists.\" >&2",
+      "context_before": [
+        "\t\t# annotated tag",
+        "\t\tif [ \"$allowmodifytag\" != \"true\" ] && git rev-parse $refname > /dev/null 2>&1",
+        "\t\tthen"
+      ],
+      "context_after": [
+        "\t\t\techo \"*** Modifying a tag is not allowed in this repository.\" >&2",
+        "\t\t\texit 1",
+        "\t\tfi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\.git\\hooks\\update.sample",
+      "line_number": 122,
+      "line": "\t\techo \"*** Update hook: unknown type of update to ref $refname of type $newrev_type\" >&2",
+      "context_before": [
+        "\t\t;;",
+        "\t*)",
+        "\t\t# Anything else (is there anything else?)"
+      ],
+      "context_after": [
+        "\t\texit 1",
+        "\t\t;;",
+        "esac"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 4,
+      "line": "# Called by \"git receive-pack\" with arguments: refname sha1-old sha1-new",
+      "context_before": [
+        "#!/bin/sh",
+        "#",
+        "# An example hook script to block unannotated tags from entering."
+      ],
+      "context_after": [
+        "#",
+        "# To enable this hook, rename this file to \"update\".",
+        "#"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 28,
+      "line": "refname=\"$1\"",
+      "context_before": [
+        "#",
+        "",
+        "# --- Command line"
+      ],
+      "context_after": [
+        "oldrev=\"$2\"",
+        "newrev=\"$3\"",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 40,
+      "line": "if [ -z \"$refname\" -o -z \"$oldrev\" -o -z \"$newrev\" ]; then",
+      "context_before": [
+        "\texit 1",
+        "fi",
+        ""
+      ],
+      "context_after": [
+        "\techo \"usage: $0 <ref> <oldrev> <newrev>\" >&2",
+        "\texit 1",
+        "fi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 70,
+      "line": "case \"$refname\",\"$newrev_type\" in",
+      "context_before": [
+        "\tnewrev_type=$(git cat-file -t $newrev)",
+        "fi",
+        ""
+      ],
+      "context_after": [
+        "\trefs/tags/*,commit)",
+        "\t\t# un-annotated tag",
+        "\t\tshort_refname=${refname##refs/tags/}"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 73,
+      "line": "\t\tshort_refname=${refname##refs/tags/}",
+      "context_before": [
+        "case \"$refname\",\"$newrev_type\" in",
+        "\trefs/tags/*,commit)",
+        "\t\t# un-annotated tag"
+      ],
+      "context_after": [
+        "\t\tif [ \"$allowunannotated\" != \"true\" ]; then",
+        "\t\t\techo \"*** The un-annotated tag, $short_refname, is not allowed in this repository\" >&2",
+        "\t\t\techo \"*** Use 'git tag [ -a | -s ]' for tags you want to propagate.\" >&2"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 75,
+      "line": "\t\t\techo \"*** The un-annotated tag, $short_refname, is not allowed in this repository\" >&2",
+      "context_before": [
+        "\t\t# un-annotated tag",
+        "\t\tshort_refname=${refname##refs/tags/}",
+        "\t\tif [ \"$allowunannotated\" != \"true\" ]; then"
+      ],
+      "context_after": [
+        "\t\t\techo \"*** Use 'git tag [ -a | -s ]' for tags you want to propagate.\" >&2",
+        "\t\t\texit 1",
+        "\t\tfi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 89,
+      "line": "\t\tif [ \"$allowmodifytag\" != \"true\" ] && git rev-parse $refname > /dev/null 2>&1",
+      "context_before": [
+        "\t\t;;",
+        "\trefs/tags/*,tag)",
+        "\t\t# annotated tag"
+      ],
+      "context_after": [
+        "\t\tthen",
+        "\t\t\techo \"*** Tag '$refname' already exists.\" >&2",
+        "\t\t\techo \"*** Modifying a tag is not allowed in this repository.\" >&2"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 91,
+      "line": "\t\t\techo \"*** Tag '$refname' already exists.\" >&2",
+      "context_before": [
+        "\t\t# annotated tag",
+        "\t\tif [ \"$allowmodifytag\" != \"true\" ] && git rev-parse $refname > /dev/null 2>&1",
+        "\t\tthen"
+      ],
+      "context_after": [
+        "\t\t\techo \"*** Modifying a tag is not allowed in this repository.\" >&2",
+        "\t\t\texit 1",
+        "\t\tfi"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\claude-code\\.git\\hooks\\update.sample",
+      "line_number": 122,
+      "line": "\t\techo \"*** Update hook: unknown type of update to ref $refname of type $newrev_type\" >&2",
+      "context_before": [
+        "\t\t;;",
+        "\t*)",
+        "\t\t# Anything else (is there anything else?)"
+      ],
+      "context_after": [
+        "\t\texit 1",
+        "\t\t;;",
+        "esac"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\ecg\\b.md",
+      "line_number": 36,
+      "line": "    \"fname\": \"20260130152629.ecg\"",
+      "context_before": [
+        "      \"$date\": \"2026-01-30T07:26:29.000Z\"",
+        "    },",
+        "    \"raw\": \"cd870000787d000050750000316f0000346a0000436500009b5f00002a5900007a520000564c000059470000b143000019410000153f0000333d00002e3b0000d3380000c2350000373100003d2a000042200000071400002d080000f600000006030000b2110000d42d0000e35500005d87000088c000007e010100b44b01006ea001001bff0100ac6402001ecc0200d72f0300ff8a030039da0300c61b0400504f040090750400f58f040011a0040003a704001aa504003d9a040032870400406f040014590400b54d04005a55040060730400bfa30400d4db0400b50e0500da320500f8450500e44c0500e14f0500da5505008561050097710500358305007694050045a5050025b7050076cb0500d8e00500fef20500dbfe0500580706007e140600bb2b06005d470600e55706001453060058440600e349060015780600bcba060091d90600dbab06000b5406002d3f0600e9c5060012a007008f9c070005f80400dd3cfeff6223f3ff82d4e4ff195ad5ffa2a0c6ffd4bbb9ff09e3aeff1506a6ff9a6f9fffdff39bffbe8f9cff0fc9a1ffd149abfff7f3b7ffe649c6fff5d8d4ff9971e2ffd03aeeffdecef7ffef6affff47f50500d2870c00607e1300749719000f031c0006d2170058310c008ff3fbff4bffecff1c84e5ff9381e8ff11ebf3ff07c90100b6b10b00cb4e0e0031ad0a0045bd0400d2610000db35ffff38550000d3ce01001c520200e8db0100c73601008f0e01004a6f0100d6f00100fa320200012a02003f0c0200480f0200b93c0200447a020014ac02008dcb020087e30200dffe0200681e0300d13d03006e5b030083780300d69503006cb2030084cb0300fbdc03007be20300b2d80300ecbd0300d2910300c9540300a6070300e6ab02005744020073d501001a65010095f900005f9800004545000017020000fbceffffe8aaffff3f94ffff2c89ffff0a88ffff9d8fffff179fffff87b5ffffcad0ffff97ecffff970200003c0c0000ce05000007f1ffff4dd5ffffd6bcfffffeafffff76b1ffff9cbdffff35cdffff9cd9ffffb9dfffff53e0ffff21deffff79dbffff37d9ffff15d7ffffcad4ffffbad2ffffefd1ffff91d3ffff6ad8ffffb0e0fffff4ebffff22f9ffff850600002e120000841a0000131f0000d9200000fd210000df240000102b0000a8340000664000006f4c00004357000059600000fd670000a36e00002d740000ab770000f2770000a3740000ed6e00008b690000d96700008a6c0000a9780000708b0000d1a2000056bc0000d0d50000a3ed0000c3020100a6140100432301000b2f0100b7380100df40010094470100314c0100844d01004a4a01009f4101005c3301002b2001007909010026f1000018d9000099c20000d8ad0000c099000075840000546c0000ea5000006633000028160000b8fbffffa1e5fffff2d3ffff82c5ffffb3b8ffff4facfffff69fffff1094ffff5689ffff5680ffff3079ffff8973ffffc36effff446affffab65ffffe060ffff0c5cffff6a57ffff2553ffff3a4fffff7b4bffff9c47ffff6043ffffc93effff273affff0f36ffff2033ffffd231ffff4232ffff3834ffff3c37ffffb93affff233effff1541ffff6f43ffff5f45ffff4f47ffffb749ffffe24cffffd850ffff7c55ffffbe5affffbb60ffff9f67ffff646fffff9b77ffff867fffff7186ffff1d8cffffe590ffff7f95ffff909affff43a0ffff41a6ffffedabffffdcb0ffff0db5ffffecb8fffff6bcffff6dc1ffff2fc6ffffdbcaffff1fcffffffbd2ffffb7d6ffffabdafffff5deffff5be3ffff71e7ffffdfeaffff94edffffc4efffffc1f1ffffd5f3ffff39f6ffff23f9ffffd8fcffff9201000061070000f80d0000a91400009b1a0000121f0000c2210000ef2200004d230000b02300009d24000016260000b92700001d290000322a00004d2b0000e22c0000fd2e000005310000f3310000e3300000b12d0000102900003324000010200000e81c0000411a00004d17000080130000e00e0000ef090000550500008501000087feffff0afcffff9cf9ffffdff6ffffadf3ffff08f0ffff0aecffffc9e7ffff4be3ffff9adeffffc7d9ffffecd4ffff27d0ffff84cbfffffec6ffff80c2fffffdbdffff74b9ffffe7b4ffff5cb0ffffdaabffff5da7ffffdca2ffff4a9effff9d99ffffd894ffff1790ffff838bffff3b87ffff3383ffff407fffff427bffff5777ffffe473ffff5a71ffffdc6fffff0d6fffff346effffad6cffff5b6affffc867ffffe365ffff8565ffff2167ffffac6affffc56fffffd975ffff3e7cffff3e82ffff4987ffff358bffff6d8effffde91ffff9696ffff4a9dffff01a6ffff26b0ffffdabaffff53c5ffff1dcfffff15d8ffff45e0ffffbbe7ffff7aeeffff91f4ffff27faffff84ffffffff040000e50a00005f1100007c1800004b200000db280000313200000f3c0000ee450000084f0000b6560000c65c000091610000c5650000f0690000376e000049720000b1750000127800005979000096790000da780000167700003e74000060700000c56b0000db6600001b620000da5d00002d5a0000e65600009b530000e74f00009a4b0000dd4600000d420000783d000019390000a1340000c92f0000a62a0000b52500008c2100005e1e0000c81b000012190000b4150000bc110000cc0d00009d0a0000880800004a070000370600009c04000015020000a5feffff9cfaffff79f6ffffc4f2ffffecefffff1eeeffff33edffffb8ecffff29ecffff32ebffffcbe9ffff23e8ffff73e6ffffcce4ffff1ee3ffff59e1ffff7cdfffff9addffffc3dbfffff8d9ffff32d8ffff77d6ffffd0d4ffff35d3ffff71d1ffff2ecfffff27ccffff63c8ffff55c4ffffb5c0ffff34beffff1fbdffff3cbdffffdebdffff39beffffb7bdffff39bcffff07baffff95b7ffff34b5ffffe2b2ffff6ab0ffffa3adffffb0aaffff0da8ffff55a6ffffeaa5ffffb0a6ffff07a8ffff17a9ffff3aa9ffff60a8ffff1ea7ffff6ba6ffff07a7fffffda8ffff76abfffff5acffff0cacffff05a8ffff68a1fffffb99ffff5194ffffcf92ffff6c96ffffcc9dffff63a5ffff0ea9ffff79a6ffffbb9efffff895ffff0091ffff9c92ffffb59affff1ba8ffff67bbffff81d8ffff2b050000964500009a990000b4fc000042680100d7d501008c3f0200b49e020020eb0200e01c0300ef2f03000e2703001e0b0300eee6020038c20200289f0200c07b020097550200d02c020061040200fddf0100bdc1010059a901002b950100d9830100197501003b69010022600100ac5801001f5101000f480100153d0100bf300100f22301003e170100ab0a0100fefd00002df1000091e40000b3d80000facd000078c40000f8bb000039b400000aad000037a60000609f0000ee9700004f8f000037850000d8790000bb6d00006a6100002a550000f04800009e3c00003a300000f7230000ff170000440c00008100000087f4ffff85e8ffff1cddffff05d3ffff9bcaffffafc3ffffb8bdffff44b8ffff56b3ffff55afffffb5acffff98abffffb2abffff7facffff87adffff91aeffff94afffff92b0ffff77b1ffff0bb2ffff0bb2ffff3fb1ffff88affffff5acffffbca9ffff31a6ffffb5a2ffffaa9fffff719dffff619cffffaf9cffff5b9effff1ca1ffff7ea4ffff0ea8ffff81abffffb8aeffffa2b1ffff19b4fffff0b5ffff19b7ffffdbb7ffffc6b8ffff76baffff43bdffff11c1ffff66c5ffffa5c9ffff5ecdffff5ed0ffffb5d2ffff9fd4ffff6bd6ffff67d8ffffd5daffffd6ddffff6be1ffff77e5ffffd2e9ffff4aeeffffa8f2ffffbef6ffff8afaffff4dfeffff6f0200002e0700000f0c0000ac0f000004100000580b0000240100009ef2ffff43e2ffffc9d2fffff9c5ffff32bcffffc6b4ffffd8aeffff26aaffff2aa7ffffa4a6fffff1a8ffffa6adffffacb3ffffc3b9ffff02bfffff18c3ffff28c6ffff81c8ffff4fcaffff89cbffff0cccffffbecbffffb5caffff30c9ffff78c7ffffbbc5fffff4c3fffff4c1ffff86bfffff9bbcffff66b9ffff4db6ffffbbb3fffff3b1fffff5b0ffff93b0ffff96b0ffffe9b0ffff8cb1ffff80b2ffff9eb3ffff8cb4ffffd6b4ffff25b4ffff61b2ffffc1afffffa7acffff78a9ffff79a6ffffc3a3ffff5ba1ffff4b9fffffc49dffff1d9dffffbb9dffffe89fffff9ca3ffff67a8ffff82adffff15b2ffff93b5fffff1b7ffff98b9ffff26bbffff0abdffff4cbfffff9fc1ffffb1c3ffff7ac5ffff55c7ffffb4c9ffffceccffff55d0ffffacd3ffff63d6ffffc2d8ffffdbdbffff00e1ffffebe8ffff21f3ffff03feffffa8070000e70e0000f313000020180000fd1c000053230000b82a0000f1310000d2370000043c0000353f000091420000fa460000744c00001a520000b95600006d590000095a0000fa580000d3560000e75300003e500000c64b0000ab46000074410000cf3c000038390000ad360000963400000c3200004e2e000043290000aa230000c01e0000831b0000e01900009718000017160000eb110000cf0d0000550d0000f6130000a4220000723600008a490000f25500008258000028520000b84600007f3a00002d300000822800006f2300004d2100000b23000043290000283300007c3e0000ae4800004a50000092550000dc590000525e0000106300003b670000bb690000066a00004968000009650000b06000004f5b0000ca540000114d00004a440000c43a0000e1300000fd2600006b1d000076140000560c00002d05000000ffffffb2f9ffff1cf5ffff16f1ffff77edffff13eaffffbae6ffff3ce3ffff7ddfffff8edbffffa5d7fffffdd3ffffaed0ffffa2cdffffb7cafffffec7ffffd7c5ffffd1c4ffff69c5ffffd1c7fffffdcbffffc7d1fffff5d8fffffae0ffffbae8ffff8eeeffffdff0fffff0eeffff62e9fffff5e1ffffbddaffff3ad5fffff9d1ffffd2d0ffff68d1ffff6ad3ffff67d6ffff9ad9ffffe1dbffff40dcffff63daffffd8d6ffffbdd2ffff2acfffffacccffff39cbffff68caffffbfc9ffffe4c8ffffb0c7ffff37c6ffffcac4ffffdec3ffffb5c3ffff13c4ffff3ac4ffff5bc3ffff31c1ffff5bbeffff14bcffff68bbffff77bcffff42beffff42bfffff47beffff18bbffff69b6ffff4bb1ffff89acffff5ea8ffff96a4ffffeea0ffff619dffff3b9affffdf97ffff8e96ffff3296ffff6996ffffbf96fffff096ffff1497ffff7c97ffff6598ffffa099ffff8d9affff859affff6699ffffe897ffff6397ffff1399ffff7d9dffff42a4ffffb4acffff86b6ffff1dc2fffffccfffffc3dfffff5defffff35fbffff7cffffffecf9ffff03ebffff10d6ffffffbfffff8dadffffd6a1ffffc09dffff64a0fffffaa7ffffbbb2ffff5abfffff0acdffff47dbffffa1e9ffffb2f7ffff20050000b11100003d1d0000b92700003e310000053a000058420000664a00002152000041590000705f00008364000098680000f26b0000c36e000014710000d7720000297400007075000048770000357a0000617e00008c8300003b890000038f0000ac940000339a0000a49f0000fba400002caa000034af00001db40000edb800007fbd00006ec1000028c4000011c50000c0c3000013c0000038ba0000a5b20000fda90000fca000005698000092900000e889000039840000297f0000437a00001d750000796f0000616900003f630000dd5d0000275a0000c6580000a2590000c85b0000c35d0000605e0000565d0000575b0000705900002f5800002c57000056550000b4510000164c00001e450000bd3d0000a336000021300000722a00001b260000c6230000d2230000e2250000df280000842b0000f92c00000f2d0000092c0000332a0000a4270000612400008e2000007d1c000076180000871400007b100000130c00005d070000e7020000acffffffc3feffff1b01000036070000f5100000951d0000b52b000075390000b84400008e4b0000b54c000007480000a03e00008c32000015260000f71a0000f0110000d70a00001a050000430000002ffcffffecf8ffff8ef6ffff0df5ffff63f4ffffaff4ffff1bf6ffffa9f8ffff09fcffffacffffff0e03000006060000c9080000b60b0000fc0e000071120000a41500001d1800008f190000e619000040190000da170000121600005a14000022130000b6120000271300005514000008160000191800007a1a00002e1d00003d2000009f23000038270000e22a0000622e0000883100003e34000097360000c8380000083b0000683d0000ca3f000003420000fc430000c2450000754700001f490000b54a00002f4c0000a54d0000584f00006f510000ae5300005e5500008955000079530000204f00002d490000b2420000a23c000065370000cc3200004f2e00007129000000240000211e00002e1800008b1200007f0d00002f090000a8050000d902000095000000a3feffffb5fcffff93faffff1ef8ffff56f5ffff51f2ffff2eefffff07ecfffff0e8fffff6e5ffff1fe3ffff6de0ffffd7ddffff53dbffffcad8ffff2dd6ffff89d3ffff10d1ffff1ccffffff5cdffffa0cdffffb7cdffff97cdffffc6ccffff54cbffffe0c9ffff3bc9ffffcec9ffff54cbfffffaccffffeacdffffbecdffff97ccffffddcaffffe6c8ffffd7c6ffffc4c4ffffd3c2ffff3ec1ffff2ac0ffff8cbfffff3fbfffff34bfffff94bfffffa3c0ffff7cc2ffffeec4ffff85c7ffffd3c9ffffa4cbffff07cdffff22cefffffdceffff88cfffffbccfffffb9cfffffc5cfffff28d0fffffed0ffff43d2ffffe7d3ffff04d6ffffdad8ffffbbdcffffd4e1ffff29e8ffff9befffff0cf8ffff57010000310b0000f9140000b91d000060240000382800003b29000035280000682600000025000091240000ed240000672500004f2500006924000006230000c92100003f2100008721000040220000c62200008922000050210000411f0000cb1c0000681a00006c180000ef160000d4150000da140000be1300004f12000079100000550e0000210c00003c0a000001090000ac080000360900005b0a0000b40b0000eb0c0000da0d00008e0e0000280f0000b40f00000d100000df0f0000d10e0000b10c0000a209000014060000940200008affffff03fdffffd8fafffff2f8ffff88f7ffff09f7ffffb2f7ffff32f9ffffb4faffff7ffbffffacfbffff58fcffff00ffffff4e040000640b00000e120000061600004316000083130000b50f0000c50c0000980b0000e90b0000bf0c00002f0d0000b50c00003e0b0000f9080000350600004d030000a10000006ffeffffbcfcffff67fbffff3cfaffff1ff9ffff07f8ffffe8f6ffffa8f5ffff2ef4ffff85f2ffffddf0ffff75efffff61eeffff79edffff81ecffff70ebffff8eeaffff5aeaffff23ebffffc9ecffffb4eeffff2ef0ffffcaf0ffffa0f0ffff28f0ffffe7efffff22f0ffffc5f0ffff8ef1ffff43f2ffffd6f2ffff5df3fffff1f3ffff8ef4ffff16f5ffff69f5ffff7bf5ffff6af5ffff69f5ffffa5f5ffff2cf6ffffe8f6ffffb3f7ffff76f8ffff2ff9ffffecf9ffffb5faffff7afbffff1dfcffff7ffcffff90fcffff56fcffffdbfbffff28fbffff4efaffff68f9ffff9bf8ffff04f8ffffa3f7ffff5cf7ffff03f7ffff78f6ffffb6f5ffffd7f4fffffaf3ffff31f3ffff7ef2ffffd0f1ffff15f1ffff43f0ffff5eefffff7deeffffb5edffff14edffff92ecffff10ecffff75ebffffc8eaffff31eaffffe9e9ffff12eaffff9aeaffff45ebffffd8ebffff3fecffff91ecfffff4ecffff76edffffffedffff62eeffff7ceeffff40eeffffb5edffffdbecffffb6ebffff54eaffffe1e8ffff9ee7ffffb7e6ffff2ae6ffffcae5ffff75e5ffff42e5ffff8de5ffffc2e6ffff07e9ffff07ecffff12efffff7ff1ffff0ff3ffff1ef4ffff60f5ffff77f7ffff82faffff0dfeffff51010000af030000f20400005f0500006e0500008c050000e6050000820600005c07000079080000e0090000820b0000280d00008a0e0000720f0000cc0f0000ab0f0000370f0000920e0000da0d0000260d0000870c0000090c0000a60b00004b0b0000ee0a00008b0a0000360a0000060a0000fa090000f9090000d109000063090000bb0800001f080000f107000087080000f2090000f00b00000e0e0000ce0f0000eb100000651100006d1100003c110000e910000067100000920f0000560e0000c50c0000190b00009a0900007f080000d30700005a070000ad060000620500003a03000046000000ebfcffffa8f9ffff02f7ffff70f5ffff74f5ffffa4f7ffff72fcffffb80300005d0c00005e140000841900006a1a00002317000035110000c50a00008b0500002702000030000000d2feffff68fdffffcefbffff36faffffd0f8ffff96f7ffff51f6ffffcff4ffff0bf3ffff33f1ffff88efffff2feeffff21edffff3cecffff5eebffff7ceaffffabe9ffff05e9ffff93e8ffff43e8fffff9e7ffffaae7ffff63e7ffff40e7ffff4fe7ffff6ae7ffff4fe7ffffbae6ffff98e5ffff15e4ffff80e2ffff21e1ffff02e0ffffecdeffff86ddffff90dbffff0ad9ffff44d6ffffccd3ffff38d2fffffed1ffff4bd3ffff05d6ffffded9ffff7bdeffffa7e3ffff5ae9ffffa9efffff99f6fffff6fdffff56050000400c0000501200005c170000621b00006a1e0000762000008a210000cd210000912100004021000039210000a021000063220000442300000424000073240000892400006624000055240000b5240000be25000053270000ea280000b62900000c290000bb26000028230000161f0000431b000011180000751500002c130000fa100000c90e0000a80c0000a50a0000ba080000ca060000b50400007302000013000000bcfdffff8bfbffff93f9ffffd3f7ffff42f6ffffd9f4ffff9ff3ffff9df2ffffc9f1fffffef0ffff0ef0ffffe4eeffffa2edffff9aecffff29ecffff80ecffff91edffff27efffff11f1ffff43f3ffffcef5ffffb5f8ffffbefbffff7cfeffff72000000530100002401000030000000e7feffffa9fdffffb7fcffff1ffcffffccfbffff95fbffff55fbfffff9faffff89faffff25fafffff4f9ffff10faffff7cfaffff18fbffffb4fbffff1afcffff1ffcffffb9fbfffffffaffff21faffff56f9ffffc5f8ffff78f8ffff5ff8ffff67f8ffff84f8ffffb0f8ffffe5f8ffff0df9ffff06f9ffffbdf8ffff37f8ffff8ff7ffffe1f6ffff32f6ffff6df5ffff77f4ffff4af3fffffaf1ffffa4f0ffff49efffffd1edffff28ecffff71eaffff11e9ffff83e8ffff08e9ffff79eaffff5aecffff24eeffff98efffffc2f0ffffcbf1ffffa6f2ffff02f3ffff7bf2fffff9f0ffffe1eefffff6ecfffffeebffff55ecffffceedffffd0efffffa8f1ffffd1f2ffff17f3ffff7ff2ffff28f1ffff31efffffc4ecffff23eaffffb9e7ffff07e6ffff6fe5ffff0ee6ffff9ee7ffff90e9ffff46ebffff4becffff7cecffff03ecffff33ebffff56eaffff90e9ffffe1e8ffff44e8ffffcbe7ffffa8e7ffff15e8ffff2be9ffffcfeaffffc2ecffffcceeffffe6f0ffff40f3ffff17f6ffff86f9ffff56fdffff0f0100001d0400000d060000c10600006d060000850500007f040000a2030000f802000058020000a2010000d70000002c000000e7ffffff29000000e7000000dd010000cd020000940300004504000004050000f20500001707000072080000160a0000290c0000cc0e0000ff11000085150000f3180000e41b0000271e0000d11f00001f2100004522000049230000022400003d240000e123000002230000e1210000cc2000000c200000d91f00004c2000005d210000d122000036240000f7240000872400009c2200005a1f0000461b00001b17000075130000a3100000940e0000090d0000ca0b0000be0a0000df0900001a09000032080000d9060000e8040000850200002e0000006dfeffff88fdffff52fdffff3ffdffffbefcffff8dfbffffecf9ffff6ef8ffff9df7ffffa6f7ffff46f8fffff8f8ffff4ff9ffff28f9ffffaff8ffff29f8ffffc4f7ffff85f7ffff54f7ffff18f7ffffcbf6ffff6ff6fffff4f5ffff33f5ffff00f4ffff48f2ffff38f0ffff3beeffffd3ecffff6aecffff14edffff8eeeffff56f0ffffe5f1ffffe3f2ffff42f3ffff32f3ffff08f3ffff11f3ffff82f3ffff57f4ffff65f5ffff54f6ffffc2f6ffff59f6fffff5f4ffffbbf2ffff00f0ffff31edffff97eaffff40e8ffff06e6ffffbae3ffff61e1ffff3fdfffffc6ddffff4cddffffd0ddffffe9deffffe9dfffff21e0ffff2edfffff16ddffff43daffff57d7fffff0d4ffff7cd3ffff19d3ffffa4d3ffffdbd4ffff93d6ffffcdd8ffffaadbffff42dfffff7ae3fffff2e7ffff2decffffbeefffff75f2ffff62f4ffffc4f5ffffe6f6ffff11f8ffff89f9ffff88fbffff34feffff8a0100006d050000a1090000f40d00004e1200009f160000d01a0000a81e0000dc21000033240000b8250000b82600009727000098280000ae290000872a0000ce2a0000622a00006a29000043280000332700004f2600006525000016240000ff210000d51e0000871a0000491500009b0f0000280a00008d05000019020000b1ffffffd5fdffffe9fbffff7df9ffff67f6ffffc1f2ffffcdeeffffd1eaffff1be7ffff00e4ffffdee1fffffde0ffff68e1ffffdee2ffffd2e4ffffa9e6fffff7e7ffffa7e8fffff3e8ffff37e9ffffb6e9ffff77eaffff64ebffff6fecffffbdedffffa7efffff85f2ffff7bf6ffff66fbffffee000000b9060000930c00006d12000041180000ef1d00003c230000e1270000ad2b0000912e0000a2300000103200002333000039340000ad350000aa3700001b3a0000ba3c0000463f0000ba4100004944000025470000354a0000fd4c0000da4e00005b4f0000914e0000f74c0000234b000062490000914700003c450000e8410000543d000087370000cd300000942900004e220000611b0000141500008a0f0000cd0a0000c80600005b0300004300000034fdffffeaf9ffff59f6ffffcef2ffffcfefffffd0edffffeaecffffc7ecfffffbecffff6cedffff8ceeffff0ff1ffff47f5ffffa5faffffc6ffffff19030000b4030000ca01000077feffff09fbffff58f8ffff87f6ffff3cf5ffff1bf4ffff0bf3ffff31f2ffffaff1ffff71f1ffff2af1ffff8bf0ffff73efffff0feeffffb9ecffffc7ebffff5cebffff5bebffff75ebffff64ebffff07ebffff77eafffff1e9ffffafe9ffffd0e9ffff4aeaffffeeeaffff81ebffffcbebffffb0ebffff39ebffff98eaffff11eaffffd6e9ffffdde9ffffe1e9ffff79e9ffff61e8ffffa8e6ffffb2e4ffff08e3ffff07e2ffffa5e1ffff84e1ffff38e1ffffa1e0ffff15e0ffff36e0ffff93e1ffff4be4ffffe5e7ffff9febffffc8eeffff13f1ffff9bf2ffff9df3ffff3ff4ffff6bf4ffff05f4ffff16f3ffffe2f1ffffbaf0ffffc7effffff1eeffff12eeffff2dedffff98ecffffc3ecffffefedffffeeefffff37f2ffff38f4ffffb3f5ffffcef6ffffe6f7ffff34f9ffffa5faffffe5fbffffa2fcffffc2fcffff6cfcffffeffbffff8ffbffff64fbffff50fbffff0efbffff57faffff01f9ffff25f7ffff27f5ffff8af3ffffbcf2ffffcdf2ffff6ff3ffff1bf4ffff66f4ffff42f4fffff2f3ffffdaf3ffff33f4fffff5f4fffff0f5ffff00f7ffff31f8ffffaaf9ffff83fbffff9afdffffa3ffffff5b010000c00200000d0400008e0500004e070000f5080000ee090000ba0900003d080000cf050000f902000031000000bdfdffffc2fbffff7ffaffff4dfaffff64fbffff89fdfffff5ffffff9c010000bc0100004b00000003feffffeafbffffc2faffffaafaffff2ffbffffc2fbffff20fcffff76fcffff22fdffff57fefffff0ffffff90010000f802000034040000980500006a070000a1090000cd0b0000600d0000fd0d0000bb0d0000140d0000980c0000a90c0000500d0000530e00005f0f000039100000c61000000611000000110000b5100000201000004c0f00005b0e00008d0d00002b0d00006e0d0000710e0000241000006612000005150000cb170000791a0000c31c0000641e0000321f0000231f00004f1e0000dd1c0000fa1a0000df180000d91600003d15000046140000fc130000251400006f140000a0140000b4140000d01400000b1500004915000042150000be140000c1130000a3120000d011000084110000911100007011000088100000810e0000760b0000e60700006d0400006e010000f8feffffcefcffffb5faffffb6f8ffff29f7ffff7ff6ffffeff6ffff39f8ffffbef9ffffdbfaffff49fbffff3dfbffff36fbffffa1fbffff99fcfffff5fdffff89ffffff51010000780300000b060000d4080000610b00003e0d00003a0e0000720e0000310e0000b00d0000030d0000210c0000fa0a000090090000ea070000100600001604000027020000860000006dffffffe8feffffcafeffffc8feffffaefeffff82feffff82feffff00ffffff3a00000039020000c9040000710700008d0900007a0a0000de090000d6070000f7040000080200009fffffffe4fdffffb1fcffffcdfbffff27fbffffd6faffffe8faffff2bfbffff38fbffffb5faffff92f9ffff1af8ffffc5f6ffffebf5ffff96f5ffff7df5ffff2ef5ffff47f4ffff96f2ffff34f0ffff6cedffffa2eaffff1ce8ffffd9e5ffff8be3ffffcce0ffff76ddffffe2d9ffffe0d6ffff52d5ffffabd5ffff9fd7ffff37daffff56dcffff43ddffff01ddffff37dcffffbfdbffff35dcffffa3ddffff80dfffff01e1ffff72e1ffff8fe0ffff9ddeffff51dcffff71daffff7dd9ffff6fd9ffffcfd9fffffdd9ffff96d9ffffa0d8ffff7ad7ffff9fd6ffff5cd6ffffb3d6ffff69d7ffff28d8ffffb9d8ffff14d9ffff67d9ffff06daffff2fdbffffeadcfffff3deffffd2e0ffff18e2ffff99e2ffff75e2fffff7e1ffff6ce1fffffae0ffffafe0ffff90e0ffffb0e0ffff16e1ffffaae1ffff20e2ffff0ce2ffff16e1ffff21dfffff6cdcffff72d9ffffbad6ffffa2d4ffff45d3ffff7ed2ffff11d2ffffcfd1ffffa9d1ffffa9d1ffffe4d1ffff63d2ffff1dd3fffffcd3ffffd7d4ffff78d5ffffb0d5ffff76d5ffff02d5ffffbed4ffff18d5ffff45d6ffff25d8ffff6ddaffffe8dcffffa7dfffffe8e2ffffd1e6ffff28ebffff5aefffffc6f2ffff1cf5ffff87f6ffff85f7ffff95f8fffff3f9ffff95fbffff50fdfffffdfeffff82000000d0010000cb02000072030000e203000051040000de04000073050000cd050000ba05000058050000170500006e05000083060000060800006f0900006f0a00003f0b0000810c0000cc0e00003612000035160000ec190000ab1c00004e1e0000331f0000e21f0000ac200000822100001c2200003a220000e3210000632100001821000043210000e4210000d0220000ce230000c4240000b8250000c5260000092800009e2900008f2b0000db2d00005d300000bf3200007b340000ff340000ea33000035310000392d0000752800004b230000e01d00002f18000052120000ad0c0000e6070000a5040000270300001c030000b9030000190400009903000019020000f7ffffffcafdffff28fcffff5afbffff43fbffff7afbffff88fbffff2dfbffff87fafffff7f9ffffd6f9ffff22faffff5ffaffffd6f9ffff00f8ffffeef4ffff3ff1ffffd1edffff38ebffff7ae9ffff27e8ffffb9e6fffff8e4ffff1ae3ffff94e1ffffcee0ffffe8e0ffffafe1ffffc4e2ffffbee3ffff52e4ffff75e4ffff64e4ffff95e4ffff8be5ffff8de7ffff84eafffffaedffff55f1ffff22f4ffff36f6ffffadf7ffffcdf8ffffe8f9ffff4dfbffff3efdffffcdffffffbd0200008c050000930700007308000059080000ff0700005b0800001a0a00003e0d00001c110000b41400003c1700007a180000db18000033190000601a0000fa1c00001b2100005f260000e52b00007e300000eb320000473200006c2e000026280000fc2000009e1a000032160000e5130000061300009e1200000a1200004f110000c91000008e10000000100000fa0d00007b0900005e02000097f9ffffcff0ffff9be9ffffe6e4ffffc8e2ffffdde2ffff96e4ffff65e7ffffabeaffffb0edffffc2efffff8cf0ffff49f0ffffccefffff23f0ffff25f2ffff0ff6ffff67fbffff22010000070600001d0900000a0a00002e09000054070000400500003e0300001401000043feffff78faffffd5f5ffffdaf0ffff1becfffff7e7ffff87e4ffffc5e1ffffabdfffff3cdeffff65ddfffff2dcffffa6dcffff6bdcffff6edcfffff7dcffff28deffffc5dfffff4ae1ffff3ee2ffff89e2ffff82e2ffffb9e2ffff8ce3fffff8e4ffffa4e6ffff32e8ffff7ae9ffff99eaffffc0ebfffff7ecffff05eeffff94eeffff68eeffff8bedffff49ecffff01ebfffff9e9ffff43e9ffffd0e8ffff82e8ffff4be8ffff20e8ffffece7ffff90e7fffff6e6ffff33e6ffff99e5ffff9ee5ffff9fe6ffff9ee8ffff3febffffecedffff23f0ffffb8f1ffffdff2fffffdf3ffff65f5ffff23f7ffff0cf9ffffd6faffff5bfcffffa2fdffffdbfeffff2c000000a501000030030000a5040000e5050000d906000075070000b10700008e07000026070000a706000053060000510600009a060000fb06000026070000e30600002c0600003605000050040000c5030000bd03000030040000f6040000e1050000cf060000b20700008e0800006e090000570a0000450b0000210c0000d20c0000480d00007c0d0000870d00008b0d0000ac0d0000000e0000840e0000270f0000db0f0000a11000007d110000671200003e130000d513000009140000dc1300007713000010130000d0120000bc120000bd120000be120000ba120000b7120000b5120000a012000055120000ba110000d4100000d90f0000190f0000dc0e00003e0f0000211000003911000034120000e0120000411300008d130000f813000085140000d91400004e140000351200002b0e000067080000b801000043fbffff16f6ffffc1f2ffff40f1ffff19f1ffffa9f1ffff6cf2ffff15f3ffff7cf3ffff87f3ffff1ff3ffff31f2ffffc6f0ffff03efffff1eedffff45ebffff8de9fffff9e7ffff84e6ffff39e5ffff32e4ffff91e3ffff67e3ffffaee3ffff47e4ffff0ae5ffffdbe5ffffb5e6ffffa2e7ffffb1e8ffffe6e9ffff37ebffff8eecffffd3edffffeceeffffc9efffff66f0ffffdaf0ffff48f1ffffd8f1ffff9bf2ffff82f3ffff65f4ffff21f5ffffb0f5ffff2ef6ffffbaf6ffff4cf7ffffa6f7ffff6df7ffff63f6ffffa8f4ffffbff2ffff52f1ffffe7f0ffff9df1ffff2ff3ffff32f5ffff51f7ffff6bf9ffff74fbffff4afdffffaafeffff4bffffff15ffffff41feffff3cfdffff76fcffff21fcffff35fcffff7ffcffffd7fcffff35fdffffa6fdffff31feffffc6feffff2fffffff26ffffff69feffffe6fcffffc7faffff6af8ffff3ef6ffff8ff4ffff6cf3ffffb3f2ffff38f2ffffe8f1ffffd2f1ffff06f2ffff7cf2ffff15f3ffffb4f3ffff50f4fffff8f4ffffb5f5ffff7ff6ffff4bf7ffff21f8ffff2df9ffff9efaffff78fcffff70feffff0b000000ea000000fe0000008d000000f8ffffff64ffffffbbfeffffc3fdffff71fcfffffcfaffffc4f9ffff10f9ffffdaf8ffffe3f8ffffebf8ffffe6f8ffff01f9ffff6af9ffff2cfaffff13fbffffdbfbffff58fcffff98fcffffd0fcffff35fdffffdefdffffb5feffff96ffffff5f0000000a0100009e0100002b020000b60200003203000089030000a90300009c0300008e030000c60300007504000098050000e1060000dd07000028080000a9070000950600005b05000066040000f4030000010400005c040000c0040000f7040000f3040000ce040000c0040000ef04000056050000b5050000bd050000360500003204000004030000120200009b0100009b010000db0100001e020000420200004a0200004c0200006002000097020000f20200006c030000f40300006b040000bd040000e4040000fd0400002f0500009605000028060000bf0600002f0700006a0700008307000099070000b1070000ac0700005e070000b2060000cd050000f8040000730400004104000024040000cb0300001503000035020000940100008a0100001b020000ed02000087030000a303000054030000f1020000cf0200000503000067030000b6030000cf030000ca030000df03000038040000d204000079050000f105000013060000ec050000b8050000b905000025060000fb0600000b080000040900009b090000ab09000044090000a808000025080000fa07000038080000be08000054090000c70900000e0a0000480a0000ad0a0000610b0000550c0000430d0000dc0d0000f80d0000c10d0000960d0000d80d00009f0e0000b40f0000b410000061110000ce110000501200003d130000b21400008016000063180000321a0000fb1b0000e11d0000f41f00001722000019240000e22500008127000020290000db2a0000b72c0000ab2e0000ba300000f632000064350000eb3700004f3a0000573c0000f03d00002f3f00002d400000dc400000fb40000037400000673e0000a73b00004c380000bb34000034310000c62d0000642a00000b270000d923000006210000c11e0000ff1c0000621b00003c190000d7150000ba100000e9090000f4010000bcf9ffff1ef2ffffafebffff92e6ffff95e2ffff6adfffffd6dcffffcddaffff5fd9ffff9fd8ffff74d8ffff9bd8ffffb7d8ffff83d8fffff0d7ffff2cd7ffff87d6ffff43d6ffff6cd6ffffd1d6ffff1bd7fffffdd6ffff59d6ffff4ad5ffff0fd4ffffd7d2ffffa5d1ffff36d0ffff37ceffff7acbffff2bc8ffffcec4fffff8c1ffff02c0ffffd3befffffbbdffff08bdffffdfbbffffccbaffff51baffffd0baffff52bcffff91beffff29c1ffffdfc3ffffa8c6ffff9ac9ffffd1ccffff58d0ffff2cd4ffff3bd8ffff60dcffff5de0ffffe3e3ffffb3e6ffffbbe8ffff23eaffff31ebffff23ecffff18edffff14eeffff1aefffff38f0ffff84f1ffff03f3ffff96f4ffff02f6ffff19f7ffffd5f7ffff65f8ffff10f9ffff06faffff45fbffff89fcffff7ffdfffff6fdffff04feffff00feffff46fefffffffeffff03000000fb000000a3010000f60100002f0200009002000023030000aa030000d10300006d0300009d020000b5010000030100009800000047000000cfffffff05fffffffdfdffffeffcffff11fcffff77fbffff0bfbffffaffaffff4dfaffffedf9ffff9cf9ffff61f9ffff34f9ffff02f9ffffcaf8ffff9bf8ffff90f8ffffaff8ffffdef8fffff3f8ffffcef8ffff73f8ffff10f8ffffdef7ffff06f8ffff8af8ffff50f9ffff2efaffff02fbffffb9fbffff53fcffffddfcffff6efdffff0cfeffffb2feffff3dffffff7effffff52ffffffc1feffff04feffff6ffdffff4afdffffb8fdffffa5feffffe1ffffff42010000c20200006a0400003e0600001d080000ca090000060b0000b40b0000e40b0000cc0b00009e0b0000760b00005a0b0000420b00002a0b0000210b00003c0b0000940b0000350c0000110d0000040e0000da0e0000720f0000c80f0000fa0f0000341000008d100000fd1000005c1100007b1100003c1100009a100000c10f0000030f0000c00e00003f0f00008110000029120000b1130000af140000161500003715000075150000f2150000711600007e160000d51500009d14000066130000cf120000321300006b140000f715000038170000be1700006e1700007b160000431500002014000045130000ad1200002a1200007d11000071100000fa0e0000360d00005b0b0000a309000030080000f7060000c60500005b0400007c0200000d0000000cfdffff94f9ffffd9f5ffff28f2ffffd9eeffff33ecffff42eaffffc9e8ffff4ae7ffff4ce5ffff99e2ffff6cdfffff59dcffff06daffffe8d8ffff0ad9ffff15daffff75dbffffa0dcffff4fddffff99ddffffdeddffff82deffffa8dfffff0de1ffff27e2ffff78e2ffffe6e1ffffdce0ffff17e0ffff4ae0ffffc8e1ffff69e4ffffb9e7ffff41ebffffc8eeffff61f2ffff48f6ffff90fafffffbfeffffef020000b7050000cf0600003806000091040000e702000068020000f6030000e8070000dc0d0000c91400003f1b0000d51f0000b0210000cd200000031e0000801a00003417000067140000d0110000f80e0000b60b000047080000090500001f0200004bffffff1ffcffff72f8ffff8af4ffff07f1ffff6aeeffffbdecffff7debfffff9e9ffffcce7ffff36e5fffffde2ffff06e2ffffd6e2ffff4ae5ffffb5e8ffff47ecffff68efffffe7f1ffffe6f3ffff8ff5fffff4f6fffffff7ffff99f8ffffc1f8ffff93f8ffff30f8ffffaef7ffff0df7ffff4cf6ffff6df5ffff84f4ffffa7f3fffff2f2ffff76f2ffff42f2ffff4af2ffff6bf2ffff6af2ffff18f2ffff6cf1ffffa2f0ffff16f0ffff1ef0ffffd1f0ffff05f2ffff68f3ffffb9f4ffffe1f5fffff5f6ffff15f8ffff4ff9ffff8ffaffffb0fbffff9bfcffff53fdfffffdfdffffcbfeffffe7ffffff4f010000df020000500400006805000022060000b60600007f070000c9080000960a00009c0c0000620e00007f0f0000cb0f0000680f0000ad0e0000fa0d00008e0d0000790d0000950d0000950d0000280d00001c0c0000730a000063080000470600007304000021030000680200003f0200008d0200003303000006040000df0400009e0500003b060000bc06000036070000ab0700000f080000480800004e08000028080000fc070000ea070000f4070000fa070000cd0700004f07000095060000e305000086050000ad0500004d060000390700003e080000440900003e0a0000130b0000900b00007d0b0000c70a0000930900002108000096060000d6040000a1020000c5ffffff5bfcffffcdf8ffffa1f5ffff42f3ffffeaf1ffffa2f1ffff56f2ffffc4f3ffff6af5ffffa6f6fffff5f6ffff50f6ffff39f5ffff7bf4ffffaaf4ffffc8f5ffff64f7fffffef8ffff70fafffff9fbfffff5fdffff7200000025030000930500007d070000f80800004d0a00009d0b0000bf0c0000640d0000650d0000f20c00007c0c0000760c0000120d00003f0e0000c80f000072110000071300004a140000f3140000e01400003b1400007c13000035130000b3130000c8140000dd15000050160000dc150000cc140000c71300006d130000f513000024150000721600006c170000e5170000fe1700000218000032180000aa180000671900004e1a0000411b0000251c0000eb1c00008c1d00000f1e0000751e0000b91e0000cf1e0000b01e0000651e0000fc1d0000811d0000f41c0000541c0000af1b00002d1b0000f71a00000f1b0000361b0000fe1a0000151a00007a18000091160000e3140000cc1300004c1300000a130000a6120000f0110000f6100000d80f0000a50e0000530d0000de0b00006c0a000046090000a5080000820800008d080000580800009b0700004d060000a2040000dc0200001f01000078ffffffe3fdffff67fcffff0afbffffc4f9ffff76f8ffffeff6ffff0ff5ffffd7f2ffff76f0ffff2feeffff3becffffafeaffff6be9ffff2ee8ffffbbe6fffff5e4fffff6e2fffff1e0ffff09dfffff27ddfffff3dafffffdd7fffffdd3ffff03cfffff75c9ffffe0c3ffffc5beffff69baffffc8b6ffffacb3ffffb7b0ffff95adffff1baaffff6da6fffff7a2ffff57a0ffff149fffff669fffff22a1ffffd4a3ffff07a7ffff6faaffff07aeffffe9b1ffff30b6ffffd5baffffbabfffffb8c4ffffb4c9ffffa5ceffff7ad3ffff15d8ffff4ddcffff05e0ffff4be3ffff53e6ffff60e9ffff96ecffffe2efffff04f3ffffaef5ffffaff7ffff03f9ffffd5f9ffff62faffffe6faffff93fbffff84fcffffb2fdfffff1feffff00000000a8000000d7000000ad0000006f0000005900000086000000f30000008f0100005402000045030000590400006f05000053060000d5060000e10600008e0600000d060000960500005005000057050000a905000032060000c5060000320700005b0700003e070000fa060000ad060000680600001b060000af0500001805000064040000b70300003d0300001503000048030000bf030000450400009c040000a204000069040000340400004f040000ce0400007c050000f5050000f90500009d050000460500006005000004060000eb060000a1070000eb070000e80700000108000088080000770900006a0a0000ed0a0000ca0a0000280a00006d090000f3080000d2080000e6080000f4080000d70800009108000037080000e1070000a00700008d070000cc07000084080000bd0900004d0b0000df0c0000210e0000ed0e0000520f00007d0f00008a0f0000670f0000e60e0000ea0d0000870c0000060b0000c509000007090000dd080000200900008e090000ea090000170a0000270a0000410a0000900a0000190b0000b10b0000130c0000030c0000720b00007a0a0000540900002f08000024070000310600004a050000640400007c03000098020000c701000021010000b30000007100000032000000c3fffffffffefffff3fdffffcbfcffffbcfbffffddfaffff2bfaffff9bf9ffff34f9ffff12f9ffff40f9ffffaaf9ffff1afaffff5cfaffff6afaffff6cfaffff91fafffff1faffff6ffbffffe3fbffff36fcffff80fcffffe7fcffff73fdfffffefdffff4afeffff36feffffdafdffff80fdffff68fdffffacfdffff30feffffc0feffff36ffffff80ffffff9fffffff94ffffff68ffffff31ffffff1bffffff59ffffffffffffffe5000000ba01000024020000070200009b01000055010000a00100009b020000fb03000041050000f9050000fc05000073050000a7040000c9030000d7020000b501000050000000bdfeffff28fdffffbffbffff8ffaffff7ff9ffff74f8ffff6bf7ffff87f6fffffff5fffff4f5ffff53f6ffffe2f6ffff5af7ffff92f7ffff8ff7ffff6af7ffff2df7ffffd1f6ffff49f6ffffb7f5ffff73f5ffffebf5ffff5df7ffff9ef9ffff26fcffff55feffffceffffff9d0000001c010000a60100005b02000029030000e6030000810400000705000081050000e40500001f0600003406000054060000c3060000a7070000d7080000f10900008a0a0000820a0000160a0000b7090000bb090000350a0000ea0a0000840b0000c90b0000b10b00005f0b00000f0b0000f70a00003c0b0000e80b0000e40c0000060e0000300f000067100000ce110000861300007a1500005d170000c91800008d190000cb190000e41900002c1a0000a61a0000051b0000eb1a0000261a0000d6180000391700007715000075130000f5100000d40d00003d0a0000a2060000950300007f010000840000007900000006010000cc01000083020000100300007d030000e2030000440400008b0400008e040000330400008e030000df02000075020000820200000d030000f503000010050000430600007d070000a9080000b10900007f0a0000090b0000630b0000a80b0000f00b0000410c0000870c0000a30c0000730c0000e10b0000ee0a0000b80900007d08000082070000f3060000c3060000ad0600005c0600009905000068040000fc020000910100004500000010ffffffddfdffffb5fcffffc4fbffff44fbffff5afbffffebfbffffacfcffff3afdffff5afdffff0efdffff92fcffff21fcffffc8fbffff51fbffff6efafffffbf8ffff31f7ffff95f5ffffa2f4ffff82f4ffffeef4ffff62f5ffff80f5ffff4cf5ffff25f5ffff79f5ffff81f6ffff26f8ffff22faffff3cfcffff5cfeffff81000000a8020000c0040000bd060000ae080000af0a0000db0c00002b0f00007d110000a513000079150000d21600008217000076170000dc1600003e1600005b160000b1170000151a00009a1c0000fc1d0000591d0000af1a0000ec1600005a130000f1100000e30f0000bb0f0000c10f0000830f0000f20e0000550e0000f20d0000dc0d0000ef0d0000e80d0000940d0000df0c0000e10b0000c60a0000c609000014090000c7080000d50800000b0900001f090000d208000010080000fc060000dc050000f104000050040000dc0300005f030000a7020000b5010000aa000000b5ffffffe5feffff21feffff25fdffffa0fbffff57f9ffff3df6ffff7bf2ffff57eeffff24eaffff0ee6ffff1ae2ffff2ddeffff30daffff28d6ffff3bd2ffff94ceffff39cbfffff7c7ffff7fc4ffff8dc0ffff29bcffffa2b7ffff77b3ffff10b0ffff8dadffffb8abffff29aaffff83a8ffffb5a6ffff03a5ffffe3a3ffffb2a3ffff71a4ffffb1a5ffffd7a6ffff74a7ffff83a7ffff65a7ffff89a7ffff23a8ffff1ea9ffff63aaffff31acffff4cafffffb8b4ffff3fbdfffff9c8ffff34d7ffffaae6ffffd3f5ffff37030000a20d00005a14000073170000ff170000e61700003e190000651d00004c240000872c0000f1330000bb380000273a0000ca3800002d3600002c3400003d340000fe360000f13b0000be410000d44600002a4a0000ba4b00006a4c0000594d0000114f000039510000e65200004253000015520000b54f00009f4c0000144900000a450000744000007e3b000087360000d2310000532d0000b4280000ad230000501e00000d1900005f1400006a100000d60c0000080900008504000044ffffff9ef9fffffbf3ffff74eeffffbae8ffff51e2ffff03dbffff23d3ffff84cbffff0ac5ffff41c0ffff1cbdffff0dbbffff59b9ffff67b7ffffe7b4ffffc9b1ffff32aeffff62aaffffafa6ffff6da3ffffe0a0ffff1d9fffff139effffa79dffffd19dffffa59effff2aa0ffff3da2ffff76a4ffff51a6ffff7ba7ffff03a8ffff4ba8ffffc1a8ffff92a9ffff91aaffff80abffff64acffffbaadffff45b0ffffa2b4ffffddbaffff68c2ffff63caffff02d2ffffc5d8ffff71deffffe0e2fffff6e5ffffcae7ffffbbe8ffff6fe9ffff84eaffff2decffff15eeffff9befffff35f0ffffd4efffffe1eefffffbedffffa2edffff15eeffff63efffff8ef1ffffa4f4ffffa7f8ffff81fdfffffc020000e7080000360f00000c1600009d1d0000f4250000d62e0000ca3700003f400000aa470000984d00009b51000056530000ae52000008500000594c0000d0480000384600007c440000b6420000e63f0000dc3b0000b43700006135000084360000493b00000f42000014480000cb4a0000ef480000cb420000b3390000342f00007d240000531a00004a110000e509000073040000c300000003feffff04fbffffdff6ffff77f1ffff94ebffff68e6ffffd8e2ffffede0ffffe0dfffff9cdeffff79dcffff8bd9ffff7ed6ffff04d4ffff60d2ffff5bd1ffff8ed0ffffd5cfffff71cfffffe3cfffff81d1ffff2fd4ffff47d7ffffded9ffff21dbffffbbdaffff18d9ffff61d7ffff21d7ffff93d9fffff7deffff36e6ffff2dedffff92f1ffff00f2ffffa7eeffff42e9ffff56e4ffff20e2ffffbae3ffffbae8ffff6aefffff7ef5fffff0f8ffffdef8ffffe7f5fffff6f1ffff66efffffeeefffffe0f3ffff16faffff9c000000ad0500005008000083080000f0060000910400006c02000064010000020200002d0400001807000097090000c00a0000710a0000590900007208000050080000cc08000038090000eb080000b8070000fe0500005e0400006603000051030000010400001a05000021060000ac0600008e060000f40500004d0500000805000051050000f20500007b06000086060000eb050000be0400003303000082010000e9ffffffb3feffff3afeffffbdfeffff2c00000016020000be0300006a040000c1030000f4010000b9ffffffeffdffff48fdffffedfdffff75ffffff2301000057020000e30200001a0300008f030000a0040000280600009107000033080000c4070000860600001a05000020040000d80300001b04000087040000c7040000cc040000cc04000018050000f00500005a07000028090000010b00007d0c0000480d00002e0d00002d0c0000740a00005e08000062060000ea0400003304000038040000aa0400001f05000038050000c6040000cd0300007c0200002201000027000000ffffffff040100004d0300007b060000c9090000580c00008a0d0000440d0000e70b0000010a00000d08000042060000aa0400003b030000ed010000b100000063ffffffd6fdfffff4fbffffdef9ffffdaf7ffff2df6fffff4f4ffff11f4ffff4ef3ffff8af2ffffcdf1ffff3bf1ffffeff0ffffdff0ffffe9f0ffffebf0ffffeaf0ffff04f1ffff57f1ffffe5f1ffff88f2ffff0ef3ffff66f3ffffadf3ffff1df4ffffe7f4ffff08f6ffff4bf7ffff6bf8ffff4af9ffff07faffffe5faffff1dfcffffb3fdffff6dfffffff30000000802000099020000c3020000ae0200007b0200002e020000ba010000140100004b00000097ffffff40ffffff86ffffff6c000000af010000d702000081030000a20300008d030000b60300006504000081050000a70600007b070000e10700000b08000048080000d6080000d40900005a0b00008a0d0000811000002a140000141800008b1b0000d41d0000801e00009e1d0000b31b0000981900004518000097180000131b0000c61f00004c260000f52d000004360000ce3d0000b8440000174a00003c4d0000964d0000fd4a0000cb450000c53e0000d6360000cf2e00004d270000b7200000391b0000b01600009b120000450e00001d0900000a03000098fcffffa8f6ffff11f2ffff2eefffffbfedffff1cedffff8becffff86ebffffe1e9ffffbbe7ffff6ae5ffff56e3ffffdbe1ffff23e1ffff14e1ffff52e1ffff7ee1ffff7be1ffffa6e1ffffcbe2ffffbee5ffffedeaffff02f2fffff5f9ffff6f01000048070000e40a00004b0c0000040c0000d60a00007f0900009108000059080000d8080000e4090000390b00009b0c0000dc0d0000d80e00007a0f0000c70f0000ee0f000039100000dc100000ce110000be1200004c1300004b130000eb120000891200004f120000e3110000751000002e0d0000b80700008400000093f8fffff4f0ffff56eaffffe2e4ffff79e0ffff05ddffff9bdaffff44d9ffffcdd8ffffcad8ffffead8ffff5dd9ffffe7daffff6edeffff37e4ffff6febffff50f2fffff6f6ffff55f8ffffabf6ffff42f3ffff93efffff94ecffff6deaffffc8e8ffff4be7ffffede5ffffdfe4ffff6fe4ffffd2e4ffff30e6ffffa5e8ffff29ecffff63f0ffffa3f4ffff09f8fffff0f9ffff36faffff46f9ffffcbf7ffff59f6ffff2af5ffff35f4ffff52f3ffff71f2ffff92f1ffffb3f0ffffc1efffff90eefffffdecffff24ebffff81e9fffff8e8ffffa0eaffff42efffffddf6ffff58000000c409000005110000b6140000b614000012120000630e0000110b0000cc080000950700000f070000dc060000ce060000d3060000da060000c70600008c0600004206000038060000d506000062080000d50a0000c10d00007e10000075120000681300008d1300006613000071130000e8130000b4140000a11500008916000076170000761800007b1900004a1a0000a91a0000931a00004d1a00003a1a00009a1a00004e1b0000f11b00001b1c0000ae1b0000e31a0000231a0000bf190000ce1900002d1a0000a51a00000b1b0000491b0000591b00003f1b0000051b0000be1a0000741a0000101a000053190000ed170000ae150000ad120000540f0000250c000078090000460700003b050000ec02000016000000cdfcffff60f9ffff37f6ffff8ff3ffff61f1ffff64efffff2eedffff6deaffff03e7ffff22e3ffff2edfffff94dbffff97d8ffff36d6ffff39d4ffff52d2ffff4ed0ffff23ceffffdfcbffff99c9ffff58c7ffff1cc5ffffeec2fffff5c0ffff6abfffff7dbeffff33beffff62beffffc3beffff1ebfffff65bfffffb6bfffff39c0fffffdc0fffff3c1ffff06c3ffff41c4ffffd7c5ffff0cc8fffffccaffff75ceffff06d2ffff34d5ffffbcd7ffffb6d9ffff85dbffffa0ddffff4fe0ffff8de3ffff13e7ffff89eaffffaeedffff7df0ffff19f3ffffa3f5ffff27f8ffff93faffffddfcffff1effffff840100003604000010070000b0090000a30b0000bb0c00002a0d0000680d0000dc0d00009d0e00006d0f0000f70f00001a100000fc0f0000e60f0000041000004b10000082100000861000006810000068100000c41000008111000062120000011300000f1300007b120000721100003c100000120f0000040e0000060d00000f0c00002c0b00006c0a0000d309000042090000820800007007000017060000ad0400006e0300007002000099010000b3000000a1ffffff69feffff39fdffff34fcffff61fbffffa8faffffeff9ffff2ff9ffff75f8ffffcbf7ffff2af7ffff71f6ffff81f5ffff4df4ffffdff2ffff52f1ffffc0efffff3deeffffdeecffffbcebffffeeeaffff88eaffff91eaffff0cebfffff9ebffff55edffff01efffffbdf0ffff2cf2fffff7f2fffffdf2ffff6bf2ffffb3f1ffff4cf1ffff84f1ffff4ff2ffff62f3ffff5ef4ffff09f5ffff69f5ffffaef5ffff12f6ffffb0f6ffff75f7ffff3bf8ffffe8f8ffff7ef9ffff18faffffcffaffffa2fbffff6ffcffff0cfdffff5efdffff79fdffff94fdfffff0fdffffb8feffffe2ffffff380100007602000060030000ec0300003d0400009e0400004b0500005506000093070000af080000580900006e0900000809000066080000cc07000065070000400700005f070000c0070000560800000009000084090000a60900003f0900005108000008070000a2050000500400003703000069020000ef010000cb010000f601000061020000f30200009703000036040000bc0400001e0500005c0500008f050000da0500005d0600001b070000f4070000b6080000420900009e090000f3090000670a0000f60a0000770b0000b60b0000aa0b00008a0b0000b80b00007b0c0000c30d0000250f00001b1000005c10000013100000ca0f00001510000031110000df12000093140000d215000075160000b5160000f0160000691700002718000005190000da190000931a00002b1b00009d1b0000df1b0000f11b0000f91b0000431c0000291d0000cc1e0000f3200000fd220000152400007e230000d7200000481c00006a160000181000001b0a0000f3040000bf00000056fdffff7afaffff05f8ffff01f6ffff8ef4ffffc3f3ffff94f3ffffe1f3ffff85f4ffff71f5ffffa8f6ffff2cf8ffffeaf9ffffbefbffff8cfdffff53ffffff1b010000e902000090040000c205000037060000ef0500003b050000af040000ca040000c00500006707000050090000160b00007c0c00007b0d0000190e0000450e0000d60d0000a30c0000ae0a000039080000b30500008b030000f7010000e200000000000000fcfeffffb0fdffff37fcffffdbfaffffe4f9ffff70f9ffff61f9ffff78f9ffff78f9ffff44f9ffffe3f8ffff74f8ffff10f8ffffbef7ffff81f7ffff5cf7ffff5df7ffff88f7ffffcdf7fffffbf7ffffdaf7ffff42f7ffff37f6ffffdcf4ffff64f3fffff1f1ffff91f0ffff4cefffff32eeffff65edffff06edffff1eedffff98edffff4aeeffff09efffffc0efffff77f0ffff3bf1ffff1af2ffff10f3ffff13f4ffff19f5ffff1bf6ffff1df7ffff1ff8ffff24f9ffff2cfaffff46fbffff88fcffff05feffffc2ffffff9901000051030000a704000083050000090600008b060000540700007b080000c8090000d70a00004d0b00000f0b00004c0a0000590900007e080000d60700004e070000c00600001b06000078050000100500001e050000bb050000ce060000120800003a090000110a00008b0a0000b80a0000a40a00004a0a0000a3090000c808000000080000a3070000f3070000d8080000f9090000d70a00001a0b0000b70a0000e4090000f60800003b080000e4070000060800009c08000083090000850a0000690b0000090c0000590c0000650c0000370c0000ce0b0000320b0000800a0000ed090000a009000098090000a309000079090000f80800003c0800008d070000350700004a070000ab070000160800004f08000037080000cc0700001f0700004b06000071050000b004000020040000c9030000a5030000a3030000ad030000aa0300007b030000fd0200002302000001010000d3ffffffe5feffff6dfeffff68feffff9bfeffffaffeffff65feffffb4fdffffc4fcffffd0fbfffff7faffff2afaffff2ef9ffffc4f7ffffd1f5ffff83f3ffff40f1ffff8befffffc7eeffff02effffff9efffff37f1ffff56f2ffff30f3ffffe5f3ffffb3f4ffffc6f5ffff12f7ffff56f8ffff4ef9ffffcbf9ffffd0f9ffff89f9ffff2df9ffffe9f8ffffd6f8fffff0f8ffff2df9ffff83f9fffff5f9ffff95faffff80fbffffc7fcffff66feffff31000000e70100003f03000012040000690400007d04000095040000e804000082050000530600003e0700003108000025090000110a0000d80a0000530b0000600b0000020b0000610a0000be0900004a0900000c090000dc08000078080000af0700008006000016050000b603000094020000b4010000ef0000000f000000f5feffffaafdffff5bfcffff37fbffff59faffffbdf9ffff4ff9fffff9f8ffffaef8ffff5ef8fffff6f7ffff6df7ffffd0f6ffff45f6fffff8f5fffff9f5ffff1ef6ffff10f6ffff7ff5ffff58f4ffffdff2ffff8bf1ffffc7f0ffffabf0fffffaf0ffff4bf1ffff5df1ffff33f1ffff12f1ffff31f1ffff7ff1ffff9ef1ffff1df1ffffdbefffff2beeffffbbecffff2cecffffb1ecfffffaedffff6fefffff95f0ffff4af1ffffc4f1ffff46f2ffffebf2ffff99f3ffff22f4ffff7cf4ffffc8f4ffff37f5ffffdef5ffffaaf6ffff7bf7ffff41f8ffff10f9ffff02faffff18fbffff2cfcffff08fdffff8dfdffffd1fdffff04feffff5bfeffffdffeffff79ffffff09000000890000000d010000ba010000a0020000ae030000b10400006a050000aa0500006f050000db04000032040000be030000ae0300000e040000cb040000c6050000e0060000f6070000d8080000460900000809000010080000990600001805000008040000b603000017040000d804000093050000f3050000d10500002f05000028040000db0200006e01000006000000cefeffffd9fdffff2afdffffa3fcffff17fcffff69fbffff9cfaffffdaf9ffff5af9ffff32f9ffff44f9ffff3bf9ffffbbf8ffff8df7ffffbdf5ffff92f3ffff5ef1ffff52efffff70edffffa2ebffffe3e9ffff59e8ffff4ee7fffff9e6ffff5de7ffff3de8ffff48e9ffff46eaffff3cebffff56ecffffa6edffff09efffff1ff0ffff8df0ffff33f0ffff51efffff75eeffff3eeeffff18efffff11f1ffffd3f3ffffc9f6ffff57f9ffff23fbffff32fcffffe3fcffffb0fdffffe4feffff68000000da010000b8020000bc020000fd010000da000000d0ffffff37ffffff35ffffffb8ffffff9b000000c601000032030000de040000b20600006a08000098090000d4090000f6080000390700002d0500007403000070020000220200003e02000074020000b102000023030000000400004a050000b0060000b3070000e80700003a070000ec0500007904000051030000af02000092020000c70200000a03000021030000ea02000066020000b50100000a0100008f000000580000006000000095000000e800000057010000e70100009402000042030000ce030000160400001d040000080400000c04000045040000ac040000170500005a050000660500004e0500002e0500000f050000e404000093040000170400008703000008030000ba020000a3020000af020000c6020000d2020000c30200008f02000032020000b101000022010000a60000005a000000460000005b00000077000000790000004b000000f9ffffff9cffffff5fffffff56ffffff74ffffff8effffff74ffffff11ffffff7cfeffffeffdffff9bfdffff8afdffffa1fdffffaafdffff84fdffff2efdffffcffcffffa0fcffffd0fcffff7efdffffa8feffff1c00000084010000690200006c02000079010000d7ffffff13feffffc4fcffff40fcffff75fcffff01fdffff6ffdffff7cfdffff38fdffffeefcfffff8fcffff87fdffff87feffffb1ffffffb40000005d010000a30100009c010000690100001b010000b40000003f000000e5ffffffdfffffff6b0000009b0100003b030000e804000036060000e0060000da060000470600005605000028040000db020000890100005800000070ffffffe8feffffc1fefffff2feffff6dffffff260000000f01000000020000bd0200000d030000cf02000016020000170100001900000057ffffffecfeffffd6feffff01ffffff50ffffffacffffff0100000042000000600000005200000014000000bbffffff64ffffff3cffffff66fffffff7ffffffe8000000220200007f030000cc040000d5050000750600009c06000060060000e4050000470500009a040000d4030000f1020000fb0100000e01000055000000f3fffffff8ffffff6000000018010000e10100005b0200001e020000e4000000c3feffff29fcffffc0f9ffff11f8ffff49f7ffff2cf7ffff45f7ffff2df7ffffb1f6ffffd5f5ffffc1f4ffffabf3ffffd1f2ffff63f2ffff77f2fffff8f2ffffa6f3ffff49f4ffffe2f4ffffb9f5ffff31f7ffff76f9ffff4dfcffff1dffffff3701000032020000090200000c010000abffffff38feffffe1fcffffabfbffff89faffff80f9ffffb0f8ffff59f8ffffc7f8ffff1afaffff20fcffff4efefffff8ffffffa6000000590000007affffff97feffff04feffffb7fdffff66fdffffd6fcffff14fcffff71fbffff40fbffffa5fbffff7ffcffff94fdffffb4feffffd4ffffffee000000f5010000c10200003503000056030000510300005a0300008d030000e403000048040000aa040000160500009a05000027060000840600005a06000073050000e10300000e0200008a000000acffffff56ffffff05ffffff26feffff97fcffffd1faffffb8f9ffff05faffffbdfbffff1afefffff5ffffff7300000085ffffffd9fdffff68fcffffd4fbffff1dfcffffc0fcffff26fdffff19fdffffdafcfffff3fcffffc7fdffff4affffff0601000064020000f3020000a6020000ca010000d800000045000000580000001b0100005d020000b2030000a7040000fe040000d4040000a4040000f4040000fd0500006d0700008d0800009f08000055070000f504000034020000d3ffffff3ffeffff75fdffff2dfdffff13fdffff0cfdffff33fdffffc8fdffffe9feffff750000000e0200003d030000b0030000660300009f020000be01000011010000ae0000006b000000fcffffff1dffffffc1fdffff27fcffffc1faffff0dfaffff54faffff90fbffff6efdffff6fffffff15010000050200000c02000038010000d0ffffff4cfeffff2afdffffb4fcffffd8fcffff40fdffff91fdffffa9fdffffc2fdffff39feffff4cffffffe7000000ae0200003204000025050000760500003e050000b10400000304000058030000b7020000ff01000003010000b2ffffff42feffff34fdffff1afdffff3afeffff500000009d0200003d040000a2040000da0300007e02000052010000e9000000590100005002000052030000fb0300003104000019040000fd03000020040000a604000093050000cf060000280800005b0900001c0a0000320a000096090000830800005b0700006f060000cd0500003005000042040000e80200007c010000a5000000ed0000005d02000054040000d805000014060000d7040000a10200004b00000098feffffbdfdffff77fdffff51fdffff07fdffffbffcffffdcfcffffb2fdffff2bffffffc7000000ed0100003c020000b8010000a90000005affffffe3fdffff47fcffffa0faffff35f9ffff54f8ffff08f8ffff01f8ffffc8f7ffff21f7ffff51f6ffff02f6ffffd3f6ffffe0f8ffffa1fbffff2efeffffbdffffff0300000049ffffff23feffff21fdffff87fcffff40fcffff00fcffff77fbffff82faffff47f9ffff18f8ffff4ff7ffff16f7ffff56f7ffffd2f7ffff52f8ffffc3f8ffff31f9ffffa6f9ffff06faffff1bfaffffb4f9ffffc8f8ffff88f7ffff38f6ffff0df5ffff21f4ffff92f3ffff92f3ffff74f4ffff7af6ffffa1f9ffff85fdffff6d0100009a0400007b060000e4060000fd05000027040000cf0100004cffffffcefcffff6cfaffff37f8ffff55f6ffff0af5ffffa8f4ffff62f5ffff18f7ffff49f9ffff36fbffff34fcfffff8fbffffa8faffffc7f8ffffddf6ffff47f5ffff34f4ffffb9f3fffff0f3fffff0f4ffff9ff6ffff8cf8ffff02faffff53faffff3cf9ffff1ff7fffff1f4ffffdff3ffffe1f4ffff6cf8ffff61feffff20060000cc0e00006f1700003a1f0000b0250000bb2a00009b2e0000b0310000353400001c3600002a37000033370000413600009334000062320000b52f00006f2c00008d280000612400007f2000006d1d00004d1b0000c81900005f180000d51600005f1500007b140000821400005d15000082160000431700001f170000eb150000c9130000f7100000ad0d0000110a000054060000d20200001c000000cefeffff26ffffffbd0000008b020000510300006502000028000000d6fdffffb7fcffff5afdffff3effffff42010000760200008b020000d4010000cc000000b5ffffff7ffeffff0bfdffff41fbffff22f9ffffbaf6ffff39f4ffff28f2ffff66f1ffffbbf2ffff42f6ffff01fbffff33ffffff290100003800000008fdffff07f9ffff8df5ffff31f3ffffd5f1ffff26f1ffff09f1ffff8ff1ffff8ff2ffff66f3ffff47f3ffffd7f1ffffa5efffffecedffffbfedffff35efffff54f1ffffbdf2ffff9ff2ffff3ef1ffffa1efffffcdeeffff16efffff15f0ffff29f1fffff9f1ffffb0f2ffffcff3ffffd5f5fffff0f8ffffddfcffffe70000000c040000590500006a040000c9010000e1feffff48fdffffddfdffff27000000a2020000a3030000860200001700000015feffff0bfeffff56000000f1030000130700004e0800005707000013050000e6020000d2010000eb0100007702000090020000cf0100007b00000036ffffff68feffff05feffffb3fdffff46fdfffffcfcffff46fdffff31feffff08ffffff91feffffdcfbffff08f7ffff7af1ffff4cedffff2cecffff7deeffff20f3fffffef7ffff06fbffff16fbffff67f8ffff5bf4ffffd1f0ffff48efffff4af0ffff4bf3ffff17f7ffff7afaffffc4fcffffe5fdffff29feffffd4fdffff04fdffffd0fbffff8efaffffdef9ffff6dfaffff72fcffff58ffffffd90100008c0200009c00000052fcfffff7f6ffff50f2ffffc2efffffcfeffffffaf1ffff3cf5ffff83f8ffff0ffbffff7dfcffff9efcffff72fbffff40f9ffffc7f6ffff2ff5ffffacf5ffffdbf8ffff43feffff580400000b090000aa0a0000a0080000b4030000a0fdffff59f8ffff55f5ffff26f5ffff73f7ffff49fbffff5effffff6902000061030000b401000089fdffffcdf7ffff1bf2ffff45eeffffc4edffff3ef1ffff58f8ffffe50100006e0c0000b0160000002000004e280000cc2f000097360000783c0000f6400000b14300009b4400000a4400007c4200004b400000903d0000403a00005f36000015320000872d000099280000eb220000291c000086140000f50c0000e406000077030000d9020000080400006a050000c6050000fe040000f8030000e10300003005000049070000db080000cd080000f60600001a040000450100000affffff28fdfffff0faffffe7f7ffff4cf4fffffcf0ffffe3eeffff5eeefffff9eeffffc0efffffdbefffff09efffffbaedffffa8ecffff3cecffff46ecffff1fecffff36ebffff8fe9ffffd2e7ffffe4e6ffff5ae7ffff2ce9ffffe4ebffff0fefffff80f2ffff4ff6ffff7bfaffffb5feffff6f020000240500009f06000007070000c40600004f060000160600006b06000071070000190900002e0b00006d0d0000960f000047110000cd11000038100000ce0b0000be04000074fcffff1ef5ffffa2f0ffff83efffffa8f0ffff2ef2ffffa3f2ffffeef1ffff0cf1ffff1bf1ffff46f2ffff7af3ffff13f3fffff0efffff4feaffffcce3ffff9bdeffff7bdcffffe6ddffff02e2ffff2ce7ffffc3ebffffe1eeffff76f0ffff09f1ffff32f1ffff33f1fffff0f0ffff32f0ffff01efffffdbedffff88edffffb9eeffff99f1ffff9cf5ffffb1f9ffffbbfcffff1cfeffffe5fdffffa8fcfffff2faffffd3f8ffffcdf5ffff36f1ffffeceaffffcbe3ffff9dddffff5cdaffff46dbffff32e0ffffa9e7ffffa4efffff76f6ffff74fbffffddfeffff580100005c030000db0400005d0500005904000079010000c5fcffffa5f6ffffdfefffff83e9ffffabe4ffff1ae2ffffdae1ffff28e3ffffc8e4ffff97e5ffff1ce5ffffade3ffff1ae2ffff22e1ffff16e1ffffcbe1ffffe9e2ffff2de4ffff62e5ffff1ce6ffff74e5ffff32e2ffff7fdbffffb1d1ffff98c6ffffdbbcffffa0b6ffff69b4ffff03b5ffffb5b6fffffeb8ffff92bdffffb0c7ffff1edaffff26f5ffffe31500007137000026550000826c00009e7d00003f8a000055940000fa9c000069a4000087aa00006aaf00006db30000efb6000011ba0000babc0000d6be00008bc000002bc2000006c400001cc600002bc80000dbc900000ccb0000eacb0000cacc0000e0cd000019cf000037d0000014d10000d6d10000ced2000025d40000a4d50000dad6000098d7000031d8000015d90000d2d900002dd8000050d000005dbe0000bda00000c1790000524f0000ac2800005d0b00002bf9ffff13f0ffff1becffffa8e9fffff5e6ffff14e4ffffece1ffff19e1ffff73e1ffff61e2ffff66e3ffff71e4ffffb8e5ffff58e7ffff1de9ffffabeaffffcaebffffa1ecffff8dedffffcbeeffff24f0ffff09f1ffffeff0ffffc1effffffeedffff6aecffff87ebffff4aebffff3cebffffeeeaffff62eaffff1eeaffffd1eaffffddecffff11f0ffffc1f3ffff21f7ffff8df9ffffc7faffffe1faffff37faffff47f9ffff94f8ffff6ef8ffffdbf8ffff87f9ffff04faffff18faffffe4f9ffffd2f9ffff2efaffffd2faffff17fbffff35faffffc8f7ffff33f4ffff80f0ffffd5edffffd3ecffff51edffff91eeffffe6efffff3cf1ffff21f3ffff4df6ffffedfaffff4800000002050000dd0700007908000092070000740600001706000076060000930600002c050000a201000062fcffffb7f6ffff0ef2ffff44efffff5feeffffb4eeffff50efffff4befffff01eeffff36ebffff33e7ffffbde2ffffc2deffffdcdbffffeed9ffff3dd8ffff05d6ffff29d3ffff5ed0ffffacceffff89ceffff50cfffff9dcfffff4cceffff73cbffff89c8ffff7ac7ffff62c9ffffb2cdffff5ad2ffffe6d4ffffc2d3ffff00cfffff33c8ffff9cc1ffff2abdffffaebbffffaebcffffb0befffffdbfffff5cbfffffa2bcffffaeb8ffffdcb4ffff33b2ffffcab0ffffd1afffff44aeffffb6abffffaea8ffff34a6ffffd0a4ffffdfa3ffffd2a1ffff679dffff2c97ffff1392ffff9492ffff979cffff65b1ffffd3ceffff24f0ffff22100000242b0000f23f0000704f0000695b000074650000666e00006d760000647d00001d83000081870000a18a0000b38c0000128e00002a8f000053900000b19100003c930000d294000054960000ae970000cd980000a2990000339a0000a79a0000399b0000159c0000319d0000559e00004c9f000025a000003ca1000002a300009ea50000b4a8000089ab00006fad000021ae0000dfad000035ad00009eac00004eac00002eac000006ac0000a6ab000005ab000038aa00006fa90000d0a8000070a8000044a800004fa80000bda80000c9a900003fab0000caab0000a3a80000239e000036890000146900002740000079130000f3e8ffff41c5ffffa2aaffffe398ffff588effffec88ffffbd86ffff3386ffffec85ffffd884ffff7b82ffff1b7fffff9c7bfffffc78ffffc377ffffb977ffff0e78ffffd977ffff9a76ffff7974ffff2b72ffff7b70fffff56fffffa370ffff2972ffff0574ffffc175ffff0677ffff8077ffffc876ffff7774ffff5670ffff996affffea63ffff475dffffb457ffffd753ffffc151ffffdc50ffff3650ffff074fffff424dffffc44bffffed4bffffc44effff2e54ffffdd5affff0e61ffffa065ffffa868ffff1d6bffffe26dffff2a71ffffdc74ffffa779ffffc081ffff6b90ffff26a8ffffdac8ffff38efffffee15000002380000b9520000256600002d740000007f0000f58700005c8f00000a950000f0980000699b0000219d0000c39e0000b6a00000fea200004ba500002fa700004aa8000074a80000c6a7000079a60000b1a400005fa20000419f00000a9b000098950000138f0000d58700003280000048780000f76f000013670000b05d000047540000834b0000e0430000553d0000603700007a3100008a2b00000e260000ac210000861e0000c61b0000c8170000da10000011060000cff7ffff82e7ffff01d7ffffbbc7ffff49baffff7caeffffc2a3ffff9999ffffea8ffffffc86ffff3d7fffffe178ffffae73ffff056fffff3d6affff1065ffffd75fffff6c5bffffb558ffff2558ffff8459ffff1c5cffff245fffff1762ffffdd64ffff9c67ffff826affffa56dffff0071ffff8a74ffff4c78ffff687cffff1081ffff8086ffffe88cffff5f94ffffd69cffff1ea6fffffcafffff40baffffbfc4ffff44cfffff75d9ffffd5e2ffffe4eaffff50f1ffff0cf6ffff4ff9ffff77fbfffff3fcffff29feffff65ffffffc7000000380200007f0300006804000003050000ad050000e2060000f6080000d80b00001e0f000046120000fe1400003c170000181900009a1a0000aa1b0000261c00000b1c00008c1b0000f91a0000a11a0000a71a0000071b0000a31b0000461c0000af1c0000a21c0000fe1b0000d61a00006c19000011180000f81600002416000075150000d414000045140000e3130000c0130000c9130000c41300006a1300008c1200002c110000890f00000f0e0000270d0000130d0000cd0d00000e0f00006a1000007e1100001112000020120000e0110000b811000038120000e8130000131700007a1b0000562000008f2400003d270000072800004a270000c62500002e240000e0220000e921000040210000f9200000262100008b21000059210000531f0000601a000045120000f50700004efdffff3ff4ffffededffff49eaffff53e8ffffe7e6ffff6ae5ffff05e4ffff5be3ffffe0e3ffff77e5ffff7ce7ffff28e9ffff0aeaffff36eaffff11eafffff8e9ffff06eaffff19eaffff11eaffff08eaffff51eaffff3bebffffe0ecffff0fefffff6ff1ffffc0f3fffff5f5ffff27f8ffff6ffaffffc2fcfffff2feffffc400000014020000ce020000fd020000c50200005a020000f2010000a601000064010000ee0000000400000099feffffe2fcffff4ffbffff49faffff06faffff79faffff6ffbffffb1fcffff14feffff73ffffffa60000008c010000130200004a02000052020000480200002d020000e7010000590100007d00000078ffffff7ffeffffc1fdffff3efdffffc6fcffff14fcfffff7faffff82f9ffff02f8ffffdff6ffff60f6ffff8ef6ffff37f7ffff1bf8ffff0af9fffff5f9ffffcffaffff82fbfffff8fbffff2ffcffff4afcffff8afcffff17fdffffe1fdffffa6feffff22ffffff41ffffff32ffffff43ffffffabffffff5a00000014010000850100007f010000fe0000001a000000fcfeffffc0fdffff90fcffff9afbffff07fbffffe6faffff24fbffff95fbffff01fcffff4afcffff5cfcffff30fcffffb7fbffffe3faffffc0f9ffff7af8ffff57f7ffff96f6ffff44f6ffff33f6ffff13f6ffffa4f5ffffddf4ffffebf3ffff13f3ffff76f2ffff09f2ffff9df1ffff10f1ffff72f0ffff07f0ffff1cf0ffffd4f0ffff1af2ffffa2f3ffff1bf5ffff58f6ffff61f7ffff62f8ffff81f9ffffb1faffffadfbffff13fcffff9afbffff4efaffff99f8ffff17f7ffff48f6ffff5df6ffff2df7ffff6ff8ffffeef9ffffa8fbffffadfdffffeeffffff21020000ea030000fe0400006005000051050000290500001b0500002c0500003e050000350500000e050000d8040000a5040000840400007f040000a80400000c050000a80500005f0600000a07000091070000f80700005a080000cc080000430900009c090000c2090000c6090000e4090000550a0000250b00001e0c0000de0c0000170d0000ae0c0000c20b0000940a000057090000270800000c070000070600001b05000042040000680300007002000045010000edffffff87feffff45fdffff4dfcffffa4fbffff33fbffffd1faffff61faffffdef9ffff5bf9fffff2f8ffffaff8ffff7bf8ffff34f8ffffbdf7ffff21f7ffff90f6ffff3cf6ffff30f6ffff34f6ffffebf5ffff03f5ffff74f3ffff87f1ffffa1efffff12eeffffdeecffffd1ebffffb6eaffff8de9ffff99e8ffff39e8ffffa9e8ffffd6e9ffff5bebffffbfecffffb8edffff51eeffffdfeeffffbfefffff1ff1ffffe5f2ffffd7f4ffffd4f6fffff9f8ffff8cfbffffc0feffff83020000740600000b0a0000e50c0000e00e000023100000fe100000c5110000bd1200000a140000aa15000066170000ee180000f81900006f1a0000831a0000931a0000fd1a0000ee1b00005e1d0000321f000051210000bd230000792600006c290000602c0000142f0000633100004b330000f134000073360000e03700003c3900008c3a0000ea3b00006d3d0000153f0000b140000000420000ce4200001e430000204300001b43000040430000aa43000074440000cd450000e9470000cc4a00001a4e00002051000023530000cb530000515300005c52000085510000e1500000e84f0000bc4d0000a34900007e430000cb3b0000693300003d2b0000ea230000c31d0000dd1800002b1500008e120000d2100000ad0f0000d00e0000fb0d0000150d0000310c00007c0b0000170b0000050b0000210b0000280b0000db0a0000110a0000c80800001c070000310500002f0300002c0100003effffff6efdffffc6fbffff3efaffffc4f8ffff3ff7ffffa7f5ffff10f4ffffa8f2ffff99f1fffff4f0ffff9af0ffff4ff0ffffddefffff2befffff46eeffff53edffff6becffff91ebffffb9eaffffd8e9fffffbe8ffff45e8ffffdfe7ffffd6e7ffff1ae8ffff82e8ffffe7e8ffff39e9ffff86e9ffffdfe9ffff3beaffff61eafffffce9ffffc1e8ffffa8e6ffffffe3ffff66e1ffff93dfffff0bdffffffbdfffff2ae2ffff21e5ffff62e8ffff95ebffff96eeffff6af1ffff2cf4ffff01f7ffff07faffff4ffdffffb8000000e403000021060000ae0600000b0500004f0100003dfcfffff8f6ffff9cf2ffffc2efffff65eeffff03eefffffeedffffededffffbdedffffb2edffff34eeffffa3efffff28f2ffff9ff5ffff97f9ffff7bfdffffc100000028030000bb040000c20500008d0600004b070000f40700005d08000052080000ae0700005c060000500400007f010000e1fdffff77f9ffff6af4ffff04efffffaae9ffffbee4ffff8ce0ffff3addffffc3daffffefd8ffff62d7ffffabd5ffff7bd3ffffdcd0ffff49ceffff93ccffff7dccffff5fcefffff3d1ffff72d6fffff5daffffd2deffffd0e1ffff15e4fffff2e5ffffb6e7ffff8ce9ffff76ebffff5aedffff0aefffff57f0ffff2df1ffffa1f1ffffe4f1ffff30f2ffffa3f2ffff3cf3ffffd4f3ffff39f4ffff43f4ffffddf3ffff06f3ffffdff1ffff93f0ffff5fefffff76eefffff3edffffdcedffff29eeffffd5eeffffe1efffff4ef1ffff0ef3ffff02f5ffff13f7ffff45f9ffffc5fbffffcffeffff790200009e060000ce0a00008a0e00007d110000a313000043150000bc16000040180000bf190000d91a00000c1b0000d3190000ce160000e31100004e0b0000b80300002ffcffffe0f5ffffd2f1ffff7ff0ffff99f1ffff3af4ffff3ff7ffffcbf9ffff9dfbffff05fdffff97feffffb90000007403000069060000250900006a0b00004e0d0000240f00003f110000c21300009316000076190000431c0000041f0000ee210000442500002e2900009e2d0000613200002f370000cd3b000011400000d2430000e84600001e490000524a0000874a0000f1490000e7480000bc470000a5460000af450000ce440000f74300002f430000874200000f420000d2410000d54100001e420000bc420000ab430000c0440000a1450000f145000097450000e844000085440000ee440000fc450000bf460000d64500003e420000f73b0000173400003a2c0000992500006e200000051c000051170000bc110000790b0000500500002300000060fcffffe8f9ffff47f8ffff08f7ffffe5f5ffffcff4ffffc9f3ffffe7f2ffff50f2ffff5af2ffff79f3ffff19f6ffff62faffff100000008e060000150d0000fc120000e5170000c21b0000d71e00008c2100003e24000013270000da2900000d2c0000fa2c00000e2c00000a2900002b240000141e0000951700007a110000500c00005d0800009a050000c3030000760200004d01000007000000a3feffff56fdffff8cfcffffb6fcffff2afeffff0e0100005d050000f60a0000c3110000d419000047230000052e0000783900006e440000544d0000c85200002f540000f1510000314d00002f470000ad400000d039000068320000662a0000242200004a1a000082130000300e00006d0a00002f0800005b070000cd070000500900009c0b0000720e0000bb11000083150000c0190000331e000066220000e82500008e280000862a0000142c0000422d0000ab2d0000b22c0000e22900005a250000d91f0000761a00001a1600000d130000e3100000d40e0000480c0000410900004b060000030400007b0200000001000068feffffd6f9ffff46f3ffff8febffffc9e3ffffacdcffff55d6ffff9ed0ffff98cbffffb9c7ffff7dc5ffffe4c4ffff3ac5ffff72c5ffffbec4ffff00c3ffffa8c0ffff56beffff6cbcffff02bbffff14baffffbeb9ffff30baffff88bbffffa7bdffff2ac0ffff8ec2ffff75c4ffffc3c5ffffb5c6ffffbdc7ffff4dc9ffffa7cbffffc8ceffff89d2ffffd6d6ffffe1dbffff14e2ffffcfe9ffff0bf3ffff2efdffff27070000d40f000053160000491a0000e31b0000b21b0000801a000018190000241800002118000056190000fa1b0000332000001a2600008e2d000014360000d63e0000d84600004a4d0000c65100005b54000079550000c2550000fd5500000e570000f0590000855f00002a68000066730000c77f00003a8b0000c093000037980000cc980000ca960000e093000031910000ce8e0000ed8b0000be8700004c820000ce7c00001e790000a07800004c7b00008f7f00000083000085830000368000008d790000ed700000f9670000116000001b5a00007956000005550000045500003d55000046540000fa500000e64a00006b4200009b380000b72e0000c0250000211e0000ae170000eb110000660c0000f9060000bf010000e7fcffff69f8ffff05f4ffff61efffff3eeaffff94e4ffff80deffff1cd8ffff93d1ffff3bcbffffbec5fffffac1ffff9cc0ffffb4c1ffff7fc4ffffbac7ffff1ecaffffe1caffffcec9ffff15c7fffff0c2ffff87bdffff02b7ffffccafffffb3a8ffffbca2ffffc19efffffb9cffffd19cffff129dffff859cffff849affff5297fffff193ffff8791ffffc690ffff8d91ffff0a93ffff2694fffff893fffffe91ffff248effffa988ffff0a82ffffe87affffe173ffff646dffff8a67ffff2262ffffee5cffffdc57ffff2353ffff244fffff2a4cffff4d4affff7249ffff8549ffff964affffe04cffff8950ffff7055ffff055bffff7460fffffa64ffff3868ffff646affff256cffff4f6effff8b71ffff3576ffff607cfffffa83ffffee8cffff3897ffffd6a2ffffb9afffffa3bdffff25ccffffd9daffffcbe9ffffcff9ffff690c000006230000c23d00009a5a0000b2750000de8a0000a3970000629c0000e99b000087990000149700002f9400002d8f0000da860000aa7b00006d6f0000e86300006d590000b04e0000d2410000e9310000a61f0000dc0c00003bfbffff58ebffffa2dcffff1dceffff26bfffffacafffffe89ffffffe8fffff0480ffff7070ffff6362ffff7857ffff1551ffffbe4fffffef52ffff6c59ffffde61ffff1d6bffff1574ffff977bffff6280ffff8781ffffca7effffb878ffff6570ffff0e67ffff045effffcc56ffff2853ffffae54fffffc5bffff2068ffffa876ffff8984ffff5b8fffff2f96ffffb199ffff879bffff829dfffffca0ffff99a6ffff43aeffff5ab7fffff1c0ffff33caffffbdd2ffffc4daffffece2ffffd3ebffffa1f5ffffdaffffff8c090000b9110000ab1700002b1b00007f1c00006f1c00003c1c0000701d00006b210000ce280000ff3200003b3e000053480000b14f000020540000b0560000e8580000b75b0000e75e0000666100001f620000be600000e95d0000d05a000087580000aa5700005d580000915a00002b5e0000f06200006d680000f96d0000f272000003770000427a0000f17c00002b7f00009f8000009d800000767e0000e17900003f730000856b0000e56300004f5d00000858000098530000fb4e000039490000f7410000cd3900001f320000852c0000042a0000a12a0000642d0000ec3000000a3400002d3600005c370000f03700004a3800009e380000f83800002b390000dd38000098370000f8340000db300000822b000080250000691f00009419000003140000930e0000300900000104000036ffffffd0faffff7ef6ffffbcf1ffff19ecffff6fe5ffffe0ddffff9ed5ffffc7ccffff77c3ffff03baffff13b1ffff53a9ffffffa2ffff989dffff3798ffff3092ffffa18bffff5385ffff0d80ffffe27bffff2478ffff0674ffff6c6fffff1c6bffff3668ffff5267ffff1268ffff7f69ffffd86affff236cffff0c6effff3e71ffffcd75ffff1f7bffff5180ffffbc84ffff3188ffffdd8affff0f8dffff148fffff4191ffffeb93ffff4697ffff2a9bffff019fffff0ca2ffffcaa3ffff62a4ffffaba4ffffe3a5ffff2ea9ffff19afffff70b7ffff5ec1ffffcbcbffffd1d5ffff05dfffff92e7fffffeefffffd0f8ffff400200002a0c00003c1600004d2000008a2a00005b3500001f410000c64d0000ba5a000018670000177200008b7b00000b840000ab8c00004f960000e4a000001bab0000ceb200001db600007db4000025af000066a8000053a200008c9d0000ff980000c59200007c8900002e7d00003b6f00007161000012550000674a000012410000b338000043310000fe2a000010260000572200007f1f0000431d0000891b00003b1a0000ea180000bc160000a6120000090c0000260300003df9ffff18f0ffff56e9ffffb1e5ffffb3e4fffff9e4ffffe3e4ffff4fe3fffffddfffff72dbffff6bd6ffff61d1ffff69ccffff72c7ffffbcc2ffffe6beffffbdbcffffafbcffff77beffff21c1ffff5bc3ffffdec3ffffc7c1ffffe4bcffffebb5ffffa2aeffff8ea9ffff41a9ffff5dafffffd1bbffffd0ccffff9fdfffffbaf1ffffc4010000bc0f00006f1c0000b5280000d0340000724000001e4b00009c5400001a5d0000f7640000606c000029730000ef7800006e7d0000a08000009d8200003c830000e5810000c97d000068760000f96b00006c5f0000eb51000045440000b436000019290000871b00009d0e000068030000f5faffffbdf5ffff6df3ffff15f3ffff88f3ffffcff3ffff6cf3ffff73f2ffff72f1ffff42f1ffffc4f2ffff83f6ffff64fcffff95030000bc0a000082100000391400005c1600006e180000461c0000ea220000b72b0000473400006e390000b438000096310000b6250000f6170000fa0a0000fbffffff86f6ffff1eedffff33e2ffffebd4ffff6bc5ffffa9b4fffffda3ffff9894ffff0d87ffff1d7bffffed6fffff9764ffffcc58ffff224dffffbc42ffff9e3affff0f35ffff9031ffff4c2fffffbe2dfffff32cffff672dffff982fffffab33ffff6539ffff5c40ffff3248ffffb850ffffe959ffffcf63ffff5e6effff5379ffff2e84ffff438effff0597ffff3d9effff33a4ffff85a9ffffd5aeffff76b4ffff49baffffe2bfffffdbc4ffff14c9ffffc5ccffff55d0ffff1bd4ffff2bd8ffff63dcffff8be0ffff8ae4ffff62e8ffff0cecffff56efffffe3f1ffff81f3ffff77f4ffff9df5fffff9f7ffff24fcffffd0010000ea070000310d0000e91000001d13000055140000f1140000de140000bb1300005f110000440e0000690b0000d1090000dc0900000c0b00003f0c0000520c0000cc0a000030080000ef050000da05000059090000a5100000671a000012240000cf2a0000ad2c0000692900005d220000a81900001811000081090000be0200005dfcffff22f6ffff44f0ffff1aebffffbae6ffffe9e2ffff67dfffff45dcfffff1d9ffffdbd8ffff02d9ffffc7d9ffff46daffffe1d9ffff9ed8ffff22d7ffff42d6ffff8ed6ffff1ad8ffffa3daffffd4ddffff80e1ffff9de5ffff23eaffffd8eeffff5df3ffff55f7ffffa8faffff97fdffff9700000001040000c5070000750b00007d0e0000731000004f11000053110000d610000030100000b00f0000aa0f00007110000029120000b0140000a5170000a71a0000831d00002d2000009822000083240000882500004e250000c323000019210000961d00005d19000076140000ff0e0000620900003c04000010000000f6fcffff84faffff1ff8ffff5df5ffff38f2fffffbeefffff8ebffff60e9ffff4de7fffff5e5ffffb8e5fffff3e6ffffb3e9ffff74edffff30f1ffffc7f3ffff77f4ffff32f3ffffa9f0fffff9edffff33ecffffe2ebffffe5ecffff8ceeffff16f0ffff1ff1ffffcef1ffff9ef2ffffeff3ffffb5f5ffff7df7ffffd2f8ffff94f9ffff1bfafffff2faffff68fcffff64feffff7b00000052020000d40300003e050000d8060000c1080000dd0a0000f10c0000c60e000038100000161100002811000041100000660e0000d40b0000dc080000b7050000750200002affffff08fcffff5ff9ffff54f7ffffbef5ffff57f4ffff3bf3ffff37f3ffff89f5ffff12fbffff860300004e0d0000351600007d1c00007f1f0000881f00003a1d00000419000047130000b40c000074060000be0100003fffffffbffeffff9dffffff7301000070040000c8080000f10d000048120000d5130000aa110000d10c0000e507000061050000d30500005d070000e10600002802000066f9ffff0befffff35e6ffffc3e0ffff8fdeffff05deffff89ddffff8adcffff90dbffff83dbffffefdcffffcadfffffcae3ffffdce8ffff48efffff81f7ffffc6010000e60d0000181b00000a280000083300006b3a0000463d0000ef3b000017380000223400001f320000e9320000eb350000a6390000913c0000d73d00009c3d0000dd3c0000e03c00009b3e0000f741000083450000b6460000e2420000663800007f270000351200008cfbffff6be6fffffad4ffff63c8fffff3c0ffff26beffffb4beffffe4c0ffff3cc3ffff42c5ffffb0c7ffffc7cbffff21d2ffffd6d9ffffb0e0ffff59e4ffffcbe3fffff8dfffff49dbffff45d8ffff40d8ffffccdaffff23deffff57e0ffff60e0ffffb2deffffcddcffff2ddcffff32ddffffb7deffffaddeffff72dbfffff7d4fffff3ccffff05c6ffff56c2ffffb1c2ffff69c6ffff15ccffff47d2fffff7d7ffff75dcffff57dfffff83e0ffff65e0ffffebdfffff2ce0ffffd3e1ffffcde4ffff5ee8ffff9cebffffe6edffff07efffff16efffff39eeffffaaecffffe5eaffffb6e9ffff10eaffffa6ecffff92f1ffff56f8ffff2400000031080000bf0f0000fe1500001b1a00008c1b0000921a0000631800009f1600004e1600000f17000034170000cf1400000c0f0000d306000052feffffa6f7ffffc7f3ffff3bf2ffffb9f1ffff21f1ffff00f0ffff80eefffffcecffffa9ebffffaaeaffff3aeaffffaceaffff2aecffff5aeeffff57f0ffff24f1ffff4df0ffff52eeffff7aecffff23ecffff03eeffffc1f1ffff29f6ffffd5f9ffffdefbffff4efcfffffbfbfffffffbffff0efdffff02fffffff3000000ba010000a2000000e4fdffff80faffffbff7ffff72f6ffff91f6ffff65f7ffff14f8ffff35f8ffff0bf8ffff4af8ffff97f9ffff1dfcffff7affffff090300005606000065090000be0c00000f110000ad160000361d00008723000028280000fd290000ec2800000c260000362300001f2200007623000096260000f1290000032c0000312c0000ed2a000033290000af2700003c2600001e240000b8200000381c00009b17000008140000fb110000df1000006b0f00008c0c0000260800003b03000045ffffff3dfdfffff2fcffff1cfdffff0bfcffffa1f8fffff5f2ffff57ecffffb9e6ffffd6e3ffff6ae4ffffe9e7ffffbdecffff01f1ffff60f3ffffa7f3ffffcbf2ffff42f2ffff1bf3ffff55f5ffffd4f7ffff1bf9ffff3bf8ffff7df5ffff4af2ffff61f0ffffccf0ffff4af3ffff69f6ffff5cf8fffff7f7ffff5bf5ffffc9f1ffffdaeeffff91edffffd0edffff91eeffffa2eeffff5dedffffe1eaffffcfe7ffffc8e4ffff29e2ffff2be0ffff19dfffff5ddfffff2fe1ffff2be4ffff44e7ffff38e9ffff47e9ffffb5e7ffffb4e5ffffbfe4ffffd3e5fffffde8ffff6aedffffdaf1ffff35f5ffffeaf6ffff0ff7ffff44f6ffff68f5ffff4df5ffff71f6ffffe0f8ffff41fcffff010000007b0300000d0600003f070000c8060000b80400007d010000d7fdffff9afaffff75f8ffffc3f7ffff89f8ffff87faffff52fdffff53000000dd020000540400007d040000af030000b902000068020000f8020000ca030000b3030000bf010000e1fdffff12f9ffffd9f4ffff60f2ffffe8f1ffffd1f2ffff2cf4ffff6df5ffffacf6ffff7ef8ffff79fbffffd4ffffff2f050000a90a00000c0f00003711000085100000210d000011080000df02000003ffffff51fdffffe1fdffff3b000000b30300009b070000540b00003e0e0000cd0f0000c70f00006e0e0000820c0000e00a0000240a00006c0a00006f0b0000bd0c00000b0e0000450f00006e1000007e1100004e120000af1200008c120000ee110000fc100000eb0f0000f50e00004f0e0000110e00001b0e00000a0e00006b0d0000170c0000770a000064090000a3090000560b0000e70d00008910000001130000ef150000431a0000272000004e2600005f2a0000642a00004126000005200000bc1a00008518000047190000ed1a00000e1b0000ab180000e41400001d1200004112000067150000aa190000561c00008c1b0000551700008d110000ab0c00001f0a0000330900003a070000080100000df5ffffc4e4ffffaad4ffff5ccaffffdec9ffff7fd3ffffa8e3ffff9cf4ffff3f01000053070000f30700004e0600009305000041070000c70a0000560e0000341000009c0f0000d50c00008f0800004703000022fdffff48f6ffff6cefffffcce9ffffade6ffff88e6ffff88e8ffffefeafffffdebffffe9eaffff31e8ffff1fe5ffffdbe2ffffe0e1ffff0ce2ffff2fe3ffff71e5ffff23e9ffff0deeffffd8f2ffff47f5ffff36f3ffffd5ebffff42e0ffff0dd3ffff1ec7ffff92beffff59baffff6cbaffff1fbeffff3dc4ffffedcafffffbcfffff96d1ffff5ccfffffbccaffff4fc6ffff6ac4ffffd8c5ffffb2c9ffff58ceffffb9d2ffffdad6ffff51dbffff25e0ffff33e4ffffa6e5ffff36e3ffff51ddffff35d6ffffe4d0ffff98cfffffb4d2ffffcdd8ffffb7dfffffede5ffff64ebffff60f1ffff60f9ffffd60300008f0f0000111a0000e5200000df220000bb200000ad1c00003a1900001d180000c1190000621d0000a321000023250000eb260000bf26000026250000432300005a220000282300006b250000fe27000067290000ab280000c8250000a0210000691d00001a1a00001318000021170000ae160000e3150000cb130000840f00009108000034ffffff75f4ffffd8e9ffffbae0ffffc6d9ffffd3d4ffff2fd1ffff2dceffff7ecbffff21c9ffff0ac7ffffd8c4ffffecc1ffffe1bdffff06b9ffff72b4ffff8cb1ffff3ab1ffff52b3ffff98b6ffff66b9ffff92bafffffbb9ffff74b8ffff26b7ffffc7b6ffff3cb7ffffd0b7ffffcbb7fffff2b6ffffa6b5ffff8eb4ffff17b4ffff42b4ffffbfb4ffff4eb5fffff6b5fffff1b6ffff5db8ffff06baffff79bbffff57bcffffa3bcffffcabcffff5dbdffffa9beffff96c0ffffdac2ffff6dc5ffffd8c8ffff1bceffff25d6ffff29e1ffff40eeffffb7fbffffbd0700003d11000032180000751d0000142200009e260000e42a0000222e0000832f0000a52e0000d12b0000dd270000d12300007d200000391e0000ec1c0000301c00008c1b0000971a00001a19000014170000ce140000db120000ef11000090120000db1400006b1800008e1c0000992000002a2400002b270000a7290000a22b0000142d0000012e00008e2e0000ec2e0000352f0000512f0000072f0000362e0000f72c00009f2b0000872a0000e1290000942900005a290000e42800000a280000d52600007f25000056240000a42300007e230000a22300007b23000055220000b01f00009c1b0000c716000030120000b60e0000a90c0000c00b00005c0b0000ed0a00003f0a000074090000cb080000700800005e0800007508000098080000b1080000b50800009508000041080000bd07000029070000b6060000840600008a0600009306000063060000e3050000310500009204000041040000430400005c04000028040000490300008a010000f6feffffc1fbffff4af8ffff03f5ffff5cf2ffffb0f0ffff1df0ffff6ef0ffff22f1ffff95f1ffff38f1ffffd0efffff83edffffc5eaffff25e8ffff1ce6fffff5e4ffffcae4ffff98e5ffff43e7ffff9be9ffff5becffff2cefffffbcf1ffffd9f3ffff72f5ffff95f6ffff4ef7ffff96f7ffff5bf7ffffacf6ffffc4f5ffff02f5ffffbef4ffff20f5ffff07f6ffff2ff7ffff56f8ffff60f9ffff4ffaffff33fbffff12fcffffebfcffffb1fdffff5afeffffd4feffff10ffffff08ffffffd2feffff9cfeffff8dfeffffa5feffffb4feffff7afeffffd7fdffffeefcffff0ffcffff7cfbffff2dfbffffccfaffffeff9ffff5df8ffff33f6ffffdbf3ffffbcf1ffff15f0ffffe3eeffff02eeffff49edffffa1ecfffffeebffff57ebffffaaeaffff03eaffff71e9fffffee8ffff92e8ffff00e8ffff1ee7ffffebe5ffff96e4ffff69e3ffff97e2ffff25e2ffffe6e1ffffa6e1ffff4ee1fffff3e0ffffc8e0ffffece0ffff4ae1ffff8de1ffff57e1ffff81e0ffff5cdfffffa1deffff21dfffff58e1ffff16e5ffff98e9ffffe7edffff58f1ffffccf3ffff99f5ffff41f7ffff1ff9ffff4efbffffa8fdffffefffffff0002000018040000fc060000e90b0000fc130000581f0000872c0000a9380000a9400000bf420000633f00000239000094320000062e00007e2b0000d1290000b2270000ce240000ec2100003720000022200000ca200000562000005d1d000076180000ea140000c01700004e250000813e0000985f0000388100007a9b00003ca90000c2a9000002a000004d9000001a7e00002e6b0000245800007d4500002a340000412500006c19000092100000110a00003605000091010000fafeffff6ffdffff11fdffff27feffff08010000e0050000610c00009a1300003d1a0000091f00002c2100006f200000261d000007180000fb110000f80b0000b806000076020000d2feffff08fbffff6bf6ffffd8f0ffffdbeaffff71e5ffff85e1ffff8bdfffff52dfffff36e0ffff64e1ffff2de2ffff30e2ffff66e1ffff27e0ffffefdeffff2adefffffbddffff32deffff6fdeffff6bdeffff23deffffe2ddfffffdddffff98deffff8adfffff7be0ffff2ae1ffffa9e1ffff65e2ffffe9e3ffff8ce6ffff30eaffff44eeffff01f2ffffccf4ffff79f6ffff54f7ffffe7f7ffff9ff8ffff91f9ffff72faffffdafaffff87faffff91f9ffff52f8ffff3bf7ffff8ff6ffff4ef6ffff4ff6ffff68f6ffff90f6ffffddf6ffff6df7ffff49f8ffff5cf9ffff83faffffa2fbffffb3fcffffbffdffffd2feffffedffffff0001000005020000fa020000ef030000f4040000fc050000e10600006f0700008d07000050070000f3060000b5060000ae060000c8060000d9060000c406000091060000680600006a060000a50600000d070000890700000508000071080000b6080000bd08000078080000f10700005a070000fb06000019070000d807000025090000c40a0000640c0000c60d0000e30e0000e00f0000fc1000005f120000fd130000881500008f1600009d16000067150000de1200003d0f0000fd0a0000ad060000c802000094ffffff04fdffffecfaffff22f9ffffa3f7ffff95f6ffff29f6ffff6df6ffff3ff7ffff6af8ffffc8f9ffff5afbffff40fdffff8effffff2e020000e90400007c070000c8090000e30b0000f90d00001b1000002a120000db130000ee140000671500009915000000160000f416000083180000681a0000401c0000c81d0000f51e0000e41f0000a22000001b21000028210000d12000006620000058200000ec200000f0210000e62200006a230000ab2300004624000094250000e1260000472600009e21000007180000110b00007dfeffff8bf6ffffd8f5ffff06fcffff1806000042100000e9170000b41c00000420000058230000d826000000290000cb27000064220000321a000041120000780d0000c80c0000c90e0000fa100000b9110000531100005f110000e912000003150000ee140000d30f0000be04000070f5ffff8ae5ffffd0d8ffff9cd1ffff55d0ffffe8d3ffff8edaffff6de2fffffce9ffff33f0ffffa5f4ffff68f7ffffbff8ffffb7f8ffff1ef7ffffe0f3ffffa1effffff4ebffffedeaffff22eeffffadf5ffffdbffffffad0900000b100000fa100000620c00001e04000053fbffff44f5ffff23f4ffff1ef8ffff3affffff1c0600008b090000dd070000a20100001df9ffffe5f0ffff8beaffff1fe6ffffc7e2ffffeedfffff0edeffff9adeffff01e3ffffa6ebffff7bf7ffff80040000cd100000491b0000e42300001b2b000065310000f1360000bc3b0000c43f00000f430000794500008a4600009a4500004a420000f53c0000bb36000005310000c92c0000192a0000452800006f2600002b240000a22100003a1f0000171d0000e91a000033180000ba140000d3100000320d0000760a0000c9080000d2070000f8060000c60500000a040000be010000d9feffff29fbffff7ef6ffffcdf0ffff4aeaffff65e3ffff96dcffff3fd6ffff89d0ffff6fcbffffc6c6ffff55c2fffffebdffffd1b9ffff1cb6ffff4bb3ffff9eb1ffffedb0ffff9eb0fffff7afffff98aeffffdaacffffc8abffff9eacffff25b0ffff4cb6ffff39beffffb0c6ffffa8ceffff97d5ffff6fdbffff6be0ffffcce4ffffb5e8ffff2aecffff12efffff4df1ffffc7f2ffff91f3fffffcf3ffff7ef4ffff7cf5ffff02f7ffffb7f8ffff15faffffd8faffff42fbffffe5fbffff31fdffff0dffffffe400000034020000f902000099030000250400009703000004000000ddf7ffff7febffffefddffffbad3ffffa8d0ffff9cd5ffff32e0ffff44ecffff38f6ffff98fcfffffcffffffbb010000a6020000a302000048010000b6feffffdcfbffff0cfaffff38faffff66fcffffbdffffff0003000037050000130600000a060000fa0500007e0600005d070000780700005b05000044000000e2f8ffff40f1ffffd7ebffff41eaffff78ecffff07f1fffffdf5fffff7f9ffff8ffcffff2dfeffff6cffffffa9000000f80100004d030000b104000036060000dd0700005f0900004b0a00003d0a000029090000820700001f060000d505000024070000ef090000910d00002d1100000c140000ec15000003170000cc170000a718000094190000241a0000c419000021180000791500009d1200008e100000fe0f0000f3100000db120000e91400007a160000571700009c1700008c170000631700004f1700006d170000b6170000f2170000be170000c81600001515000022130000ac1100004f1100003b12000019140000491600002d1800006c1900000b1a00005a1a0000c31a0000851b0000801c0000401d0000611d0000ed1c0000581c0000dd1b0000761a0000791500005f090000bef3ffff3dd5ffff22b2ffffba90ffff7a76ffff7565ffffc95bffff3c55fffff24dffff7944ffff253affffad31ffff622dffff082efffffa32ffff2f3bffff4646ffffca54ffffa067fffff47effff8299ffffadb4ffff75cdfffface1ffffd5f0ffff2bfcffffd4050000dd0f0000761b0000da280000a23700000e470000fc550000a6620000966a00001f6b000073620000a1500000eb3700000f1c0000e0000000e6e8ffffbbd4ffff83c3ffff02b4ffffcca5ffffd799ffff3c92ffff4391ffff3b98ffffb1a6ffff59baffffcecfffffb2e3ffffbaf3ffff2dffffffae060000920b0000220f00002f120000fd1400006d17000039190000221a0000121a00002f190000db170000ad1600004d1600002f1700006b190000931c0000d31f000037220000122300004b22000064200000351e0000781c0000811b00003e1b0000771b00001c1c0000551d0000641f000060220000172600002e2a00003e2e0000f2310000fe34000016370000f9370000a5370000783600002a3500007b340000d7340000173600008d3700004b38000082370000cd3400004d3000009c2a0000ac240000751f00009e1b00003e190000db170000b2160000331500005b130000b511000000110000af1100009e1300002116000062180000d71900006e1a0000751a0000541a0000431a00003c1a0000121a00009d190000cd180000ae1700004d160000b1140000e1120000e4100000d00e0000c00c0000cd0a0000020900006c0700000d060000e6040000e3030000e7020000e0010000da0000000400000094ffffff8affffffa1ffffff52ffffff1cfeffffcffbffff9ef8ffff02f5ffff73f1ffff27eeffff15ebffff10e8ffff09e5ffff11e2ffff51dfffffdadcffff9adaffff66d8ffff1ed6ffffc7d3ffff85d1ffff81cfffffd0cdffff6eccffff49cbffff43caffff33c9ffffcfc7ffffb7c5ffff95c2ffff51beffff30b9ffffd4b3fffff9aeffff3eabffffe7a8ffffd2a7ffff7fa7ffff43a7ffff83a6fffff2a4ffffb2a2ffff3fa0ffff2b9effffe19cffff909cffff5c9dffff8b9fffff98a3ffffe8a9ffff69b2ffff64bcffffb4c6ffff4cd0ffffa8d8ffffe5dfffff77e6ffffbeecffffcbf2ffff78f8ffffb0fdffff8c02000054070000350c000023110000ea150000501a0000541e00002a2200000d260000132a0000112e0000c43100000b35000001380000eb3a0000f03d0000e840000062430000df4400002f4500008044000040430000cb4100003e4000008d3e0000b93c0000ee3a00007139000067380000b8370000263700008c360000fc35000097350000483500009b340000e23200008d2f00005f2a000061230000a01a0000011000006b0300002ef5ffff3de6ffff24d8ffff76ccffff43c4ffffc7bfffff94befffff4bfffff40c3fffff4c7ffff97cdffff94d3ffff3ed9ffff07deffff9ee1ffff19e4ffffd2e5ffff2de7ffff5ae8ffff34e9ffff4ee9ffff34e8ffffb7e5ffff23e2ffff3ddefffff6daffff1cd9ffff01d9ffff6ddaffffccdcffff79dfffffffe1ffff33e4ffff21e6ffffe3e7ffff85e9fffff6eaffff16ecffffc9ecffff07edffffe4ecffff92ecffff50ecffff43ecffff51ecffff24ecffff57ebffffcde9ffffefe7ffff97e6ffff9ae6ffff43e8ffff0aebffffd6edffff98efffffd8effffff7eeffffd9edffff64edffff04eeffff8befffff6bf1ffff14f3ffff42f4ffff0df5ffffb2f5ffff58f6ffffe8f6ffff25f7ffffecf6ffff64f6fffff4f5fffff7f5ffff75f6ffff16f7ffff67f7ffff49f7ffff13f7ffff5df7ffff7df8ffff1cfaffff4bfbfffff5faffff8cf8ffff5df4ffff73efffff1cebffff56e8ffff87e7ffff87e8ffffe1eaffff13eeffffb0f1ffff58f5ffffb6f8ffff84fbffffadfdffff56ffffffcb00000052020000ed03000059050000290600001306000024050000ba030000560200004e010000b000000044000000cfffffff3fffffffcbfeffffc7feffff6cffffffb50000007402000081040000fc060000400a0000980e0000d71300002f1900006d1d0000931f0000591f0000591d0000b51a00007f18000035170000aa160000491600007f15000004140000ee1100008c0f00003c0d00003c0b0000a10900004e08000018070000da050000960400006e03000082020000d00100002c010000640000007fffffffccfeffffd6feffff01000000420200000c0500009307000034090000c30900008a090000060900008a0800001c0800008607000099060000620500002004000014030000480200008a0100009300000049ffffffe0fdffffc5fcffff55fcffffa0fcffff58fdffff00feffff38fefffff5fdffff77fdffff23fdffff35fdffffa5fdffff26feffff52feffffd9fdffff97fcffff9afaffff0af8ffff26f5ffff2ff2ffff69efffff14edffff65ebffff83eaffff9eeafffff1ebffffceeeffff8cf3ffff61faffff35030000980d0000b71800008b2300000b2d0000683400002d390000523b0000253b00001f390000bc35000055310000222c000043260000da1f00001819000048120000ca0b0000f2050000fa000000e4fcffff74f9ffff57f6ffff47f3ffff2af0ffff13edffff1deaffff52e7ffffa6e4ffff1ce2ffffdcdfffff38deffff6dddffff6bddffffceddffff0cdeffffdaddffff65ddffff4cddffff3edeffff9ae0ffff3ce4ffffa4e8ffff42edffffccf1ffff43f6ffffc1faffff3dffffff66030000d00600002c090000870a0000420b0000dc0b0000a00c0000760d0000f20d0000a10d0000580c00005f0a00004d080000a90600009e050000e90400000d040000b60200000001000070ffffffa6fefffffbfeffff44000000f201000054030000f7030000ce0300002503000066020000e1010000b4010000cc010000110200007502000004030000d4030000ea0400003306000081070000a608000081090000110a00006a0a0000a20a0000ca0a0000e00a0000e00a0000c90a0000a10a00007e0a0000750a0000980a0000e80a0000590b0000d60b0000580c0000ef0c0000bb0d0000db0e000050100000f21100007e130000ba14000093150000231600009e1600002a170000c517000052180000af180000d4180000e218000013190000a0190000a01a0000061c00009c1d0000291f00007e2000008a21000050220000cf220000f1220000862200005a210000561f0000a91c0000bb1900001717000026150000021400007b13000031130000d41200004112000089110000c81000001a100000830f0000040f0000a70e00006d0e0000420e0000e80d00000a0d00006e0b00001709000059060000b30300008e0100001800000035ffffff95feffffe3fdffffe1fcffff69fbffff6cf9ffffdff6ffffb6f3fffffdefffffe2ebffffcee7ffff49e4ffffdbe1ffffd4e0ffff35e1ffffb5e2ffffeae4ffff6fe7fffffde9ffff6eecffffabeeffffa1f0ffff34f2ffff4df3ffffd6f3ffffcff3ffff55f3ffffa7f2ffff1ff2ffff16f2ffffbbf2ffff07f4ffffc8f5ffffb5f7ffff90f9ffff2dfbffff77fcffff68fdffff0ffeffff94feffff34ffffff22000000780100001f030000df04000084060000f70700003e090000660a0000670b00001b0c00004c0c0000da0b0000d70a0000810900002b0800001d0700007a0600003d0600004306000062060000740600006006000022060000d5050000a9050000d50500007906000090070000e1080000280a00002a0b0000d60b0000380c00005c0c00003c0c0000b90b0000c00a000064090000e3070000820600005c0500004a040000000300004001000012ffffffb9fcffff8ffaffffbcf8ffff29f7ffff8ff5ffffc6f3ffffdff1ffff32f0ffff30efffff25efffff18f0ffffc7f1ffffc5f3ffffa2f5ffff0ef7ffffebf7ffff52f8ffff7bf8ffffa0f8ffffd2f8fffffaf8ffffe0f8ffff53f8ffff51f7ffff10f6ffffe7f4ffff29f4ffff01f4ffff69f4ffff35f5ffff30f6ffff2ef7ffff16f8ffffe0f8ffff89f9ffff0efaffff66faffff89faffff79faffff42faffff02faffffdff9fffff9f9ffff66faffff2afbffff38fcffff74fdffffb1feffffbbffffff640000009b0000006c0000000100000087ffffff1effffffdafeffffc3feffffe0feffff2bffffff8bffffffd2ffffffd8ffffff99ffffff48ffffff34ffffff95ffffff5900000030010000b1010000a60100002f010000a80000006b0000009b00000017010000a00100000a0200004d020000750200008502000063020000eb0100000e010000edffffffcefefffffafdffff9cfdffffa7fdfffff2fdffff52feffffb3feffff13ffffff6bffffffa7ffffffacffffff71ffffff1efffffff7feffff35ffffffdcffffffad00000053010000950100007c0100003c01000004010000d80000008d000000fcffffff1bffffff11feffff1bfdffff5dfcffffe2fbffffa4fbffffa3fbffffddfbffff3efcffff90fcffff8ffcffff07fcfffff9faffff95f9ffff1ff8ffffc7f6ffffa3f5ffffc1f4ffff34f4ffff16f4ffff68f4fffff9f4ffff70f5ffff7cf5ffff0ff5ffff73f4ffff22f4ffff80f4ffff97f5ffff15f7ffff75f8ffff57f9ffffabf9ffffa7f9ffff9ff9ffffc7f9ffff1cfaffff7afaffffb1faffffb0faffff80faffff3dfaffff05fafffff9f9ffff3efafffffefaffff4efcffff23feffff430000005e02000029040000830500007e060000480700000e080000da080000910900000b0a0000340a00001f0a0000040a00001b0a0000790a0000070b00008f0b0000e10b0000f50b0000e20b0000cc0b0000be0b0000a60b00006b0b00000b0b00009d0a00004a0a0000290a0000360a0000560a00006e0a0000710a00005e0a00003c0a0000100a0000e3090000c3090000b9090000ba090000a30900004809000096080000a9070000bf0600001f060000e805000007060000440600006506000047060000e505000056050000ba04000030040000d7030000bb030000d90300001704000057040000800400009004000094040000a0040000c70400000e05000076050000f10500006a060000c3060000e6060000cc0600008b0600004606000017060000fd050000da05000086050000ef040000210400003d03000065020000b10100001c0100009d0000001d0000009affffff16ffffffa8feffff68feffff5efeffff77feffff85feffff5dfefffff3fdffff66fdfffff2fcffffd0fcffff0cfdffff89fdffff11feffff78feffffa8feffffa2feffff72feffff2ffefffff5fdffffe8fdffff25feffffb0feffff62fffffff8ffffff2a000000dfffffff24ffffff3dfeffff7afdffff10fdffff09fdffff3dfdffff71fdffff74fdffff42fdfffff5fcffffc0fcffffc9fcffff17fdffff9dfdffff3dfeffffe5feffff80ffffff030000005e000000810000006400000010000000a6ffffff50ffffff35ffffff64ffffffcdffffff3a000000720000004a000000c8ffffff21ffffffa6feffff88feffffbffeffff0affffff1bffffffccfeffff3cfeffffb6fdffff7efdffffa8fdffff11feffff82feffffd1fefffff7feffff05ffffff07ffffff00ffffffe8feffffbcfeffff87feffff59feffff35feffff18feffff01fefffff2fdfffff0fdfffff3fdffffdcfdffff88fdffffedfcffff2bfcffff85fbffff32fbffff3efbffff85fbffffd3fbffff10fcffff4afcffffa1fcffff1bfdffff8bfdffffa8fdffff37fdffff3cfcfffffefaffffdef9ffff23f9ffffd8f8ffffd1f8ffffd1f8ffffaef8ffff6df8ffff31f8ffff1af8ffff2af8ffff47f8ffff49f8ffff23f8ffffeef7ffffd5f7fffff7f7ffff4af8ffffa3f8ffffddf8ffff03f9ffff4bf9fffffbf9ffff2afbffffa2fcfffffffdffffe2feffff32ffffff22ffffff17ffffff5fffffff0f0000000b0100001d02000018030000ec0300009204000007050000460500005b0500005f05000076050000ba0500002c060000b4060000280700006507000052070000f606000068060000d6050000670500002c0500000b050000d504000063040000b503000008030000aa020000cb02000057030000000400006804000064040000050400008b0300002e030000fb020000db020000aa02000052020000d401000040010000a3000000110000009cffffff50ffffff2dffffff15ffffffdcfeffff65feffffb5fdfffffcfcffff7afcffff61fcffffb5fcffff4ffdffffeafdffff4dfeffff61feffff41feffff2bfeffff59feffffd5feffff6fffffffcbffffffa1ffffffedfeffff00feffff51fdffff3afdffffc4fdffffa2feffff54ffffff70ffffffcbfeffff86fdfffff6fbffff88faffff9bf9ffff60f9ffffd0f9ffffa8faffff80fbfffffbfbfffff8fbffff98fbffff34fbffff27fbffffa5fbffffa1fcffffddfdffff02ffffffc7ffffff00000000aefffffffbfeffff34feffffaefdffff9cfdfffff2fdffff62feffff7cfeffffe5fdffff8cfcffffb2faffffcff8ffff61f7ffffaff6ffffc0f6ffff5bf7ffff25f8ffffbaf8ffffd1f8ffff42f8ffff22f7ffffc0f5ffff8cf4fffff1f3ffff20f4fffffcf4ffff26f6ffff2ef7ffffcbf7fffffaf7fffff0f7fffff6f7ffff49f8fffff6f8ffffebf9ffff08fbffff26fcffff1ffdffffc3fdffffe1fdffff52fdffff1cfcffff7bfaffffd9f8ffffacf7ffff40f7ffff9df7ffff86f8ffff9cf9ffff87faffff16fbffff42fbffff23fbffffd7faffff84faffff51faffff69faffffe6faffffbcfbffffbafcffff8dfdffffecfdffffb8fdffff09fdffff20fcffff48fbffffb9faffff95faffffecfaffffbafbffffe8fcffff4afeffff96ffffff85000000f3000000e40000008700000016000000b2ffffff5efffffffffeffff84feffffedfdffff52fdffffd6fcffff98fcffffaafcffff16fdffffdffdfffffcfeffff4e0000009e010000a70200003103000034030000df020000810200005f02000090020000f10200003d03000034030000c60200001402000063010000fb0000000a010000890100004b0200000703000081030000a0030000770300003b030000200300003c0300007d030000b5030000be030000830300000603000050020000710100007e00000099ffffffecfeffff9afeffffa2feffffd7fefffffdfeffffe0feffff82feffff09feffffa8fdffff70fdffff3bfdffffc7fcffffdffbffff8efaffff22f9ffff07f8ffff94f7ffffd4f7ffff8cf8ffff60f9ffff0cfaffff82faffffe0faffff49fbffffbefbffff19fcffff24fcffffc9fbffff20fbffff65faffffd7f9ffff98f9ffffa9f9fffff8f9ffff75faffff19fbffffd9fbffff9dfcffff42fdffffb4fdfffff8fdffff2cfeffff6dfeffffbdfefffffdfefffffffeffffaafeffff15feffff77fdffff10fdfffffcfcffff2efdffff76fdffffa8fdffffb4fdffffadfdffffc3fdffff17feffffb1feffff76ffffff3c000000ea00000076010000e80100004c020000a5020000f402000044030000a803000039040000050500000a0600003a0700007f080000c3090000e00a00009d0b0000bc0b0000190b0000c909000027080000a9060000ac0500004e0500006005000090050000a2050000820500004605000004050000af0400001a0400001b030000b301000021000000c8fefffff5fdffffb7fdffffd9fdfffffefdffffd2fdffff30fdffff26fcffffdafaffff77f9ffff27f8ffff12f7ffff62f6ffff3ef6ffffacf6ffff83f7ffff72f8ffff26f9ffff6ff9ffff59f9ffff26f9ffff35f9ffffdaf9ffff48fbffff89fdffff81000000ff030000b9070000660b0000c30e00009e110000d11300004a150000061600001f160000ca15000047150000ce1400006f1400000d1400007c1300009b120000771100004b1000005f0f0000e30e0000d50e0000f90e0000ff0e0000a50e0000df0d0000d90c0000e40b0000510b0000400b0000a50b0000520c0000260d0000180e0000310f00006b100000951100006a120000ae1200005912000094110000a7100000c80f0000040f0000420e0000620d0000470c0000ec0a0000570900009d070000d505000021040000990200004d0100004200000077fffffff1feffffc5feffff00ffffff9fffffff7700000055010000fd010000500200004d0200000a020000a20100002d010000b900000043000000b9fffffffdfefffffafdffffbafcffff6ffbffff63faffffd7f9ffffe0f9ffff54faffffe8faffff4efbffff64fbffff37fbffffedfaffffabfaffff80faffff63faffff44faffff1dfafffff7f9ffffdef9ffffd2f9ffffb5f9ffff5df9ffffa9f8ffffa4f7ffff95f6ffffe6f5ffffeff5ffffbff6ffff17f8ffff8bf9ffffbafaffff87fbffff11fcffff8afcffff0bfdffff81fdffffc8fdffffcefdffffabfdffff91fdffffa0fdffffd7fdffff10feffff2cfeffff24feffff18feffff22feffff3dfeffff3bfeffffe4fdffff24fdffff22fcffff3bfbffffcdfaffff07fbffffd5fbfffff7fcffff20feffff1fffffffe6ffffff7e000000f900000061010000b5010000f4010000190200002c0200003c02000063020000bc02000046030000db0300003d0400003a040000d003000040030000ea02000010030000a803000060040000d2040000c00400003904000082030000ec020000910200005d0200000e0200006e0100006100000000ffffff7cfdffff1afcffff08fbffff53faffffe0f9ffff7ff9ffff10f9ffff9bf8ffff4af8ffff41f8ffff79f8ffffb7f8ffffb5f8ffff5cf8ffffe5f7ffffb4f7ffff16f8fffff9f8fffff0f9ffff7bfaffff57faffffadf9fffff1f8ffff8ef8ffffa5f8ffff01f9ffff4ef9ffff66f9ffff6bf9ffffb3f9ffff77faffffabfbfffff7fcffffe9fdffff37feffffdcfdffff10fdffff1afcffff24fbffff37faffff45f9ffff4cf8ffff6cf7ffffd9f6ffffc9f6ffff4ff7ffff4df8ffff7df9ffff86faffff28fbffff5bfbffff61fbffff9dfbffff69fcffffd8fdffffa6ffffff5201000066020000a402000027020000460100005c00000099ffffffeafeffff20feffff17fdffffdbfbffffb6faffff0dfaffff1cfaffffd6faffffd7fbffff94fcffffb1fcffff36fcffff8cfbffff3bfbffff9afbffff93fcffffb6fdffff85feffffb6feffff50feffff8ffdffffbcfcffff10fcffffb0fbffffbdfbffff46fcffff39fdffff4cfeffff17ffffff44ffffffc7fefffff2fdffff44fdffff25fdffff9cfdffff53feffffcbfeffffa3feffffcafdffff7dfcffff21fbffff0ffaffff7af9ffff67f9ffffbff9ffff4bfaffffc2faffffddfaffff6efaffff7ef9ffff56f8ffff58f7ffffcbf6ffffb5f6ffffd7f6ffffe2f6ffffa5f6ffff30f6ffffc3f5ffff9cf5ffffcff5ffff3bf6ffffa6f6ffffe0f6ffffddf6ffffb4f6ffff8bf6ffff7ff6ffff93f6ffffb5f6ffffccf6ffffcaf6ffffb4f6ffffa9f6ffffcdf6ffff33f7ffffcbf7ffff6cf8ffffe5f8ffff23f9ffff34f9ffff43f9ffff72f9ffffccf9ffff40faffffb3faffff17fbffff6afbffffb3fbfffffafbffff41fcffff85fcffffbffcffffdcfcffffd4fcffffb1fcffffa3fcfffff0fcffffcbfdffff21ffffff8a0000007e01000093010000cc00000091ffffff67feffffacfdffff64fdffff4ffdffff30fdfffff5fcffffbcfcffffaffcffffdafcffff21fdffff4efdffff37fdffffd1fcffff32fcffff81fbffffe8faffff86faffff62faffff6dfaffff8efaffffaefaffffcdfaffff00fbffff61fbfffffcfbffffb9fcffff6afdffffddfdfffff7fdffffcefdffff92fdffff70fdffff77fdffff90fdffff98fdffff7efdffff54fdffff3afdffff44fdffff65fdffff87fdffffa6fdffffe5fdffff74feffff57ffffff43000000bf0000006700000040ffffffbcfdffff84fcffff0efcffff51fcffffddfcffff33fdffff18fdffffbefcffff92fcffffeafcffffbffdffffbbfeffff6cffffff91ffffff38ffffffa4feffff1cfeffffc9fdffffa8fdffffa8fdffffbefdffffe8fdffff1bfeffff42feffff3dfeffff03feffffa5fdffff4bfdffff1efdffff2afdffff60fdffffa6fdffffebfdffff31feffff82feffffe4feffff56ffffffd4ffffff5b000000eb0000007d010000ff010000550200006f0200005402000027020000180200004f020000cf020000750300000c040000650400006f0400003b040000ed030000a3030000720300005d0300006803000094030000d40300000704000003040000a3030000ea0200000902000044010000d5000000cb0000000d01000071010000d60100003602000091020000e8020000330300006a03000092030000b8030000e6030000150400002704000007040000ba030000630300002c03000027030000350300001e030000b1020000ea010000ff0000003d000000e4fffffff4ffffff4300000093000000c0000000dd00000024010000d3010000ef020000380400003a0500008d0500000e0500000504000002030000980200000d0300002d0400006b05000025060000fe05000015050000e903000016030000000300009e0300009004000065050000e00500000d060000230600004a060000740600006d06000009060000540500008e04000004040000d9030000ec030000f2030000ad0300001303000053020000af0100005201000038010000360100001c010000e2000000ab000000ab00000004010000a50100004d020000b2020000af02000056020000dc010000700100000f0100008b000000b3ffffff7efeffff22fdfffff2fbffff27fbffffbefaffff78faffff0afaffff50f9ffff62f8ffff81f7ffffdcf6ffff6ef6fffff7f5ffff2ef5fffff6f3ffff8bf2ffff5ff1ffffdbf0ffff19f1ffffcef1ffff7ff2ffffcff2ffffc0f2ffff9af2ffffadf2ffff10f3ffff8af3ffffd0f3ffffbef3ffff7df3ffff64f3ffffb0f3ffff5ef4ffff29f5ffffbff5fffff1f5ffffccf5ffff78f5ffff25f5ffffe5f4ffffc0f4ffffb7f4ffffd7f4ffff30f5ffffc5f5ffff81f6ffff31f7ffff98f7ffff92f7ffff2bf7ffffa8f6ffff67f6ffffb3f6ffff96f7ffffccf8ffffebf9ffffa1faffffdffaffffd6faffffccfaffffe0fafffffefafffffdfaffffc8faffff7afaffff41faffff3afaffff5afaffff78faffff7dfaffff72faffff78faffffa6fafffffefaffff74fbffff09fcffffcefcffffd4fdffff07ffffff2e000000090100007c010000a9010000e20100006f02000068030000a4040000d6050000b80600002707000032070000fc060000ac06000052060000e805000066050000d30400004c040000f7030000e6030000060400002c0400002f040000ff0300009d030000070300002e020000fb0000007affffffdafdffff6ffcffff7afbffff16fbffff38fbffffcafbffffc4fcffff22feffffc7ffffff76010000e7020000ef0300009b0400001d0500009e050000210600007e0600008906000041060000d10500007b05000070050000b00500000b060000440600002506000097050000ab040000940300008d020000c50100004f01000018010000fa000000cf0000008d00000045000000180000001e000000520000008b0000009500000046000000a3ffffffd3feffff1afeffffa0fdffff5dfdffff19fdffff90fcffffa4fbffff6dfaffff2df9ffff20f8ffff62f7ffffe4f6ffff8ef6ffff4ef6ffff2ef6ffff42f6ffff95f6ffff26f7ffffe9f7ffffccf8ffffb9f9ffff99faffff4efbffffc8fbffff0afcffff28fcffff37fcffff3ffcffff35fcffff05fcffffa4fbffff20fbffff9cfaffff3cfaffff18faffff2ffaffff6efaffffbefaffff1dfbffff97fbffff3dfcffff0efdffffe5fdffff8ffeffffddfeffffc6feffff6dfeffff06feffffb6fdffff7efdffff4bfdffff0ffdffffd1fcffffacfcffffb1fcffffe2fcffff26fdffff64fdffff8bfdffffa2fdffffbbfdffffeefdffff53fefffffcfeffffecffffff1301000054020000880300008f0400005d050000f2050000520600008206000089060000700600005206000044060000540600007b060000a6060000bf060000ba0600009c06000072060000430600000f060000cb05000070050000010500008b04000019040000a8030000240300007b020000b1010000df0000002f000000baffffff76ffffff45ffffff08ffffffb4feffff5cfeffff1ffeffff13feffff3afeffff7efeffffbdfeffffdbfeffffd2feffffbcfeffffc6feffff16ffffffb7ffffff8400000046010000c8010000f3010000d001000079010000040100008c0000003c0000004d000000f300000038020000eb030000a90500000d070000d90700000f080000e9070000b5070000c50700004e08000057090000b50a00000d0c0000f80c0000330d0000bf0c0000ea0b0000220b0000bb0a0000c90a0000140b0000450b0000100b0000600a0000510900001c080000f3060000ee0500000f0500005c040000e2030000b9030000ed0300006b0400000c050000a10500001006000062060000b4060000140700007b070000c1070000ba0700004f0700008606000082050000640400004403000023020000f8000000b5ffffff44feffffa4fcffffdafafffff9f8ffff1ff7ffff60f5ffffbdf3ffff1bf2ffff5ff0ffff86eeffffbbecffff49ebffff6beaffff2aeaffff51eaffff93eaffffb6eaffffb3eaffffa8eaffffb6eaffffe2eaffff13ebffff27ebffff0debffffcdeaffff83eaffff57eaffff84eaffff52ebffff10edffffe6efffffbcf3ffff2af8ffff97fcffff760000007403000081050000c50600007e070000e4070000260800005f08000099080000c8080000dd080000da080000dc0800001f090000dd090000290b0000e10c0000bd0e00006b100000b8110000951200000c130000351300002a1300000a130000f5120000fc1200001613000020130000f31200007e120000d71100002a1100009e1000003f100000fa0f0000bc0f0000750f00002f0f0000f40e0000be0e00007d0e00001f0e0000a60d0000200d0000a20c0000300c0000bb0b0000230b0000530a00004b09000023080000ff060000fc0500002605000078040000de03000045030000a1020000ec010000260100005000000071ffffff92feffffc3fdffff0cfdffff6cfcffffdcfbffff53fbffffd4faffff6dfaffff28faffff03faffffe5f9ffffb3f9ffff5df9fffff1f8ffff89f8ffff3df8ffff11f8fffff4f7ffffd4f7ffffacf7ffff80f7ffff51f7ffff18f7ffffc0f6ffff3af6ffff8bf5ffffd7f4ffff47f4ffff00f4ffff0df4ffff62f4ffffe7f4ffff81f5ffff1af6ffffa5f6ffff17f7ffff6ef7ffffb1f7ffffeef7ffff35f8ffff8bf8ffffedf8ffff50f9ffffabf9ffff07faffff74faffff00fbffffa9fbffff56fcffffebfcffff5afdffffb8fdffff2dfeffffd9feffffb0ffffff7e000000030100001b010000dc0000008b0000007b000000d5000000920100008902000096030000b4040000f60500006d07000012090000b50a00001f0c0000230d0000c00d00000a0e0000260e0000200e0000f00d00007c0d0000b80c0000a90b00006d0a000029090000f6070000e0060000e4050000fc040000210400004f0300007e020000af010000ec00000047000000d1ffffff89ffffff5bffffff2affffffdafeffff60feffffc9fdffff30fdffffb1fcffff66fcffff52fcffff6ffcffffa9fcffffdffcfffff5fcffffdafcffff92fcffff2afcffffbcfbffff58fbffff07fbffffc9faffff9bfaffff75faffff53faffff2dfafffff7f9ffffaef9ffff59f9ffff05f9ffffcaf8ffffb6f8ffffcff8ffff11f9ffff74f9fffff1f9ffff88faffff39fbffff03fcffffddfcffffc2fdffffa6feffff83ffffff520000000d010000a201000005020000310200002d0200000e020000e6010000ba0100008301000030010000bc00000031000000b0ffffff55ffffff2fffffff2cffffff22ffffffe8feffff6efeffffc6fdffff14fdffff78fcffffe9fbffff40fbffff4efaffff02f9ffff7df7ffff06f6ffffe8f4ffff45f4ffff16f4ffff2cf4ffff5df4ffff90f4ffffc8f4ffff0ff5ffff60f5ffffb0f5ffffeaf5ffff03f6ffff06f6ffff06f6ffff18f6ffff3cf6ffff62f6ffff69f6ffff3ef6ffffe6f5ffff84f5ffff48f5ffff51f5ffff92f5ffffd9f5ffffedf5ffffb7f5ffff5cf5ffff29f5ffff6bf5ffff3af6ffff72f7ffffcdf8ffff09faffff03fbffffc5fbffff68fcffff08fdffffbdfdffff88feffff65ffffff4200000008010000a0010000070200004502000074020000a8020000f40200005f030000e50300007e04000018050000a105000008060000490600006e0600008e060000bc0600000507000062070000ca07000032080000990800000b0900009d090000620a00005c0b00006f0c00006b0d0000260e0000930e0000cf0e00000d0f00006f0f0000ef0f0000641000009e100000911000005210000007100000be0f0000630f0000cd0e0000e30d0000ad0c0000580b0000190a00000f0900003e08000092070000f806000067060000db05000056050000d004000044040000b20300001f030000970200001c020000a50100002d010000b300000040000000e6ffffffa5ffffff70ffffff32ffffffdbfeffff74feffff1afeffffe9fdffffeafdffff06feffff16fefffff0fdffff8cfdfffffefcffff79fcffff34fcffff53fcffffd0fcffff7bfdffff0bfeffff3ffefffffffdffff67fdffffbbfcffff40fcffff1dfcffff51fcffffb9fcffff31fdffff9dfdfffff8fdffff48feffff93feffffd6feffff03ffffff0dfffffff4feffffc9feffffaafeffffb2feffffe4feffff21ffffff3fffffff20ffffffc7feffff5dfeffff13fefffff9fdfffff9fdffffdffdffff88fdffff02fdffff8cfcffff6ffcffffd0fcffff95fdffff77feffff2cffffff92ffffffb5ffffffb5ffffffafffffffaaffffffa2ffffff9bffffffadfffffff2ffffff6f0000000901000088010000ba0100008c01000015010000870000000e000000c2ffffff94ffffff6cffffff36ffffffecfeffff95feffff3ffeffffebfdffff9bfdffff47fdfffff8fcffffc1fcffffb7fcffffe3fcffff39fdffff96fdffffd9fdffffecfdffffcbfdffff79fdfffffafcffff59fcffffabfbffff12fbffffbafaffffb6fafffffbfaffff64fbffffd7fbffff5cfcffff19fdffff2ffeffff8bffffffdc000000be010000ed0100006f01000092000000b9ffffff29fffffff3fefffff6feffff0bffffff1bffffff22ffffff2fffffff44ffffff5dffffff6dffffff78ffffff8cffffffbbffffff090000006a000000b9000000de000000d5000000bf000000c4000000f900000052010000a3010000bd0100008f0100002a010000bb000000750000007a000000c30000002f0100008d010000af0100008a01000039010000ed000000d4000000fe00000052010000a4010000ca010000b9010000840100004e010000390100005101000087010000b9010000b901000072010000f000000060000000f3ffffffbbffffff9fffffff68ffffffe7feffff23feffff4ffdffffacfcffff5ffcffff55fcffff5dfcffff46fcffff04fcffffaefbffff62fbffff30fbffff13fbfffff8faffffd7faffffb2faffff90faffff77faffff69faffff6afaffff85faffffc1faffff1ffbffff87fbffffdbfbfffffcfbffffe4fbffffabfbffff71fbffff53fbffff4bfbffff45fbffff2cfbfffffdfaffffd0faffffc4faffffe2faffff1afbffff44fbffff42fbffff12fbffffd0faffff9bfaffff84faffff7efaffff71faffff47fafffffff9ffffa8f9ffff59f9ffff23f9ffff0cf9ffff12f9ffff2df9ffff4af9ffff56f9ffff3ff9ffff01f9ffffa7f8ffff51f8ffff1bf8ffff1ff8ffff68f8ffffecf8ffff94f9ffff38faffffaefaffffdbfaffffcafaffffa7faffffaffaffff08fbffffa7fbffff60fcfffff7fcffff50fdffff79fdffff98fdffffd6fdffff39feffffb3feffff2bffffff8fffffffdfffffff1e000000580000008f000000cc0000001601000069010000bf0100000e020000500200008b020000c1020000f102000009030000f9020000bd02000074020000470200005a020000b302000033030000a4030000e0030000d70300009f0300005e0300003e03000057030000a50300000f0400006f040000a9040000b8040000ac0400009a040000890400007104000043040000fa030000a5030000580300001f030000fc020000e8020000e7020000030300003d03000086030000b6030000a803000055030000da0200006802000026020000210200004c0200008f020000d602000016030000460300005c0300005a0300005503000073030000d603000080040000500500001006000093060000d6060000fc0600003a070000b10700005f08000028090000e40900007c0a0000ee0a0000450b00008c0b0000c80b0000f70b00001a0c0000350c00004b0c00005a0c0000580c0000350c0000e30b0000650b0000c70a0000260a0000980900002d090000e2080000a70800005f080000f607000066070000b5060000f3050000250500004304000035030000f30100008600000016ffffffcffdffffd5fcffff24fcffffa2fbffff32fbffffc4faffff5dfaffff05faffffb7f9ffff64f9fffffbf8ffff85f8ffff1ff8ffffecf7fffffff7ffff49f8ffffa9f8fffff9f8ffff26f9ffff2df9ffff18f9fffff2f8ffffc7f8ffffa0f8ffff80f8ffff6bf8ffff61f8ffff6af8ffff96f8fffff3f8ffff82f9ffff2afaffffbbfaffff0bfbffff11fbffffe2faffffb1faffffa6faffffdbfaffff51fbffff03fcffffdbfcffffc6fdffff9efeffff49ffffffb1ffffffdbffffffd6ffffffb1ffffff74ffffff1fffffffbafeffff4efeffffeefdffffaefdffffaafdffff02feffffd6feffff2f000000dc010000740300007c040000a1040000ed030000bb020000840100009b00000011000000cbffffffa0ffffff8cffffffa0ffffffedffffff63000000e10000003d01000062010000550100002b010000f7000000c0000000860000004700000011000000010000002e000000a60000004f010000f50100005502000048020000d901000047010000df000000cf0000000d01000063010000990100009901000076010000590100006201000098010000e8010000330200005e0200005402000015020000b3010000560100002701000041010000990100000a0200006b0200009c02000098020000640200000b0200009901000025010000da000000e000000040010000db01000071020000cc020000d8020000b20200008402000068020000590200004a020000350200002b0200003d02000064020000830200006f0200001b0200009e0100002d010000ee000000e8000000fb00000005010000ec000000b50000007c000000600000007e000000ea000000af010000c8020000200400008e050000e3060000ff070000dc080000920900004c0a0000260b0000200c00001b0d0000e60d0000600e0000860e00006a0e0000300e0000ef0d0000a80d00004f0d0000cf0c0000140c0000170b0000df090000850800002a070000f3050000ef040000170400004d030000780200008f010000a3000000d3ffffff28ffffff98feffff04feffff4efdffff66fcffff59fbffff40faffff31f9ffff34f8ffff49f7ffff70f6ffffb7f5ffff2ef5ffffd6f4ffff97f4ffff3ef4ffff9bf3ffffa2f2ffff7df1ffff6bf0ffff9defffff0eefffff8deeffffeeedffff37edffffb0ecffffb4ecffff72edffffc5eeffff4af0ffff92f1ffff5df2ffffa5f2ffff84f2ffff11f2ffff57f1ffff5ef0ffff45efffff3feeffff7bedffff07edffffc3ecffff78ecfffff8ebffff37ebffff55eaffff90e9ffff32e9ffff70e9ffff65eafffff9ebfffff0edfffff6efffffcaf1ffff56f3ffffb2f4ffff0cf6ffff75f7ffffcaf8ffffc3f9ffff24faffffeef9ffff68f9fffffef8ffff01f9ffff6ff9ffff06faffff78faffff9dfaffff93faffff99faffffdffaffff66fbffff08fcffff94fcfffff3fcffff2dfdffff54fdffff88fdffffe0fdffff71feffff3dffffff26000000f50000006c0100007a0100004b010000320100006c010000e60100004202000007020000f300000026ffffff0efdffff34fbffffedf9ffff4cf9ffff26f9ffff3af9ffff55f9ffff64f9ffff6af9ffff78f9ffff9ef9ffffdff9ffff36faffff9cfaffff09fbffff79fbffffe5fbffff36fcffff55fcffff38fcfffff8fbffffc1fbffffc5fbffff11fcffff8dfcffff0efdffff80fdfffff0fdffff7ffeffff39ffffff000000009f000000ef000000f4000000d9000000d4000000ff0000004f010000a5010000dd010000e7010000c10100007901000026010000e5000000d2000000f30000003b01000092010000db0100000a0200001f02000018020000f3010000ad0100004e010000f5000000c3000000cb000000000100003c010000580100003f010000ff000000bf000000a9000000d3000000310100009d010000de010000c90100005d010000ce000000690000006b000000d10000005001000083010000290100005400000063ffffffb9feffff81feffff9ffeffffd1fefffff1feffff17ffffff7fffffff490000005501000042020000b6020000990200001f020000a40100006b0100007e010000bb010000fa01000028020000450200004f02000031020000d10100002e0100006c000000ccffffff7affffff8dffffffe8ffffff5c000000bf000000f0000000e5000000a000000032000000baffffff5dffffff39ffffff56ffffffa4ffffff070000006e000000ca000000130100003501000017010000ad0000000c0000006bffffff07ffffff06ffffff57ffffffc3ffffff0b00000013000000edffffffc1ffffffbeffffffffffffff7a000000110100009e010000fb0100000b020000cc01000055010000ce000000670000003b0000004a00000081000000ce0000002d010000a301000031020000c20200003703000079030000890300008103000083030000a7030000ef0300005c040000f1040000ba050000bd060000f507000045090000950a0000d10b0000f20c0000f30d0000c90e0000630f0000bb0f0000dc0f0000e40f0000f20f0000141000004b1000008c100000cf1000001511000067110000c31100002312000075120000aa120000b61200009b120000611200001b120000d711000099110000601100001e110000c41000004c100000bc0f0000260f0000a20e0000440e00000a0e0000e20d0000a70d0000380d0000880c0000aa0b0000ca0a0000120a00009209000030090000bc080000070800000f070000f9050000020500005e0400001604000005040000f6030000b90300003f03000094020000d1010000050100002400000010ffffffa0fdffffc6fbffff8bf9ffff17f7ffff9cf4ffff4ff2ffff4ff0ffffafeeffff6aedffff68ecffff89ebffffb6eaffffe6e9ffff29e9ffff98e8ffff43e8ffff25e8ffff30e8ffff4ee8ffff78e8ffffaae8ffffdfe8ffff0ce9ffff28e9ffff39e9ffff5de9ffffaee9ffff32eaffffcfeaffff59ebffffb6ebfffff8ebffff4eecffffe4ecffffb6edffff8deeffff1fefffff3aefffffeceeffff7beeffff3feeffff6feeffff0befffffe3efffffc5f0ffff93f1ffff53f2ffff1bf3fffff5f3ffffcef4ffff87f5ffff08f6ffff58f6ffff91f6ffffd0f6ffff20f7ffff79f7ffffd4f7ffff37f8ffffb4f8ffff57f9ffff1cfaffffe5faffff88fbffffe8fbfffffdfbffffd5fbffff97fbffff6dfbffff7bfbffffd2fbffff63fcffff06fdffff90fdffffecfdffff25feffff5cfeffffadfeffff15ffffff7effffffcdfffffff8ffffff0c000000250000005300000094000000d80000000f01000039010000630100009d010000ef0100004902000090020000a4020000740200000a02000091010000420100004c010000c0010000830200005e0300001204000075040000810400004a040000ea0300006a030000c7020000f6010000030100001100000055ffffffeffeffffdffeffff03ffffff2dffffff43ffffff47ffffff4fffffff6bffffff92ffffffacffffff9fffffff65ffffff10ffffffb5feffff66feffff24feffffedfdffffbcfdffff90fdffff66fdffff3bfdffff0bfdffffdbfcffffb5fcffff9dfcffff90fcffff7ffcffff57fcffff12fcffffb9fbffff5cfbffff0efbffffd5faffffb5faffffb4faffffd3faffff0afbffff40fbffff59fbffff3ffbfffff3faffff8afaffff25faffffd7f9ffffa4f9ffff88f9ffff76f9ffff6bf9ffff64f9ffff60f9ffff69f9ffff8bf9ffffcdf9ffff2bfaffff89faffffc8faffffdafaffffd0faffffd7faffff15fbffff8efbffff1bfcffff8efcffffdafcffff21fdffffa0fdffff87feffffd8ffffff5e010000df020000290400002e050000ef0500006e060000a70600009606000046060000d605000071050000360500002a05000038050000430500002f050000f8040000af0400006f04000050040000550400006d0400007404000050040000f90300007b030000ec02000059020000ca01000039010000a900000026000000c4ffffff85ffffff60ffffff37ffffffebfeffff6bfeffffbefdffff02fdffff58fcffffd4fbffff6efbffff0efbffffaafaffff48faffff06fafffff6f9ffff0bfaffff1bfaffff00faffffb4f9ffff5ff9ffff3df9ffff6bf9ffffd4f9ffff3cfaffff74faffff75faffff68faffff84faffffe5faffff80fbffff24fcffff90fcffff97fcffff2afcffff6bfbffff9cfaffff04faffffc8f9ffffd4f9ffffeaf9ffffd2f9ffff89f9ffff49f9ffff5ff9ffffeff9ffffd7faffffc1fbffff60fcffffa1fcffffaffcffffccfcffff1afdffff88fdffffe4fdffff08feffffeffdffffbffdffff9bfdffff93fdffff9dfdffff9afdffff7afdffff40fdffff05fdffffe2fcffffe1fcfffff3fcffff04fdffff03fdfffff1fcffffdffcffffddfcffffedfcfffff7fcffffddfcffff99fcffff40fcffff06fcffff1afcffff89fcffff30fdffffcdfdffff23feffff1afeffffcafdffff5dfdfffffefcffffb9fcffff7ffcffff36fcffffccfbffff3dfbffff9afafffffff9ffff88f9ffff48f9ffff3cf9ffff4af9ffff47f9ffff14f9ffffb1f8ffff3ef8ffffdff7ffffa4f7ffff6ef7ffff0cf7ffff60f6ffff8ff5fffff2f4fffff4f4ffffc6f5ffff46f7ffff03f9ffff7efaffff69fbffffbbfbffffabfbffff76fbffff39fbffffecfaffff71faffffb2f9ffffb0f8ffff83f7ffff48f6ffff20f5ffff2ff4ffff97f3ffff67f3ffff99f3fffffef3ffff5df4ffff92f4ffffa4f4ffffc0f4ffff15f5ffffb8f5ffff8ef6ffff63f7ffff0ff8ffff8df8ffff01f9ffff90f9ffff4ffaffff34fbffff1cfcffffecfcffff9ffdffff4cfeffff08ffffffd8ffffff9f000000320100006c0100004f0100000a010000e0000000060100008501000036020000dd020000510300008a030000af030000f20300007a0400004a0500004f0600006a0700007d0800006e090000290a0000980a0000b80a00009a0a0000690a0000510a0000660a0000940a0000af0a0000940a0000460a0000f0090000cc090000f4090000530a0000ab0a0000bf0a0000750a0000e309000039090000a90800004808000011080000f1070000d4070000ac0700007707000033070000e30600008f0600003f060000f0050000900500000a0500005504000087030000c202000028020000be0100006b0100000e01000095000000070000007afffffffafeffff8afeffff23feffffc6fdffff80fdffff67fdffff81fdffffc3fdffff13feffff59feffff8dfeffffb2feffffd3fefffff5feffff15ffffff2effffff3cffffff3effffff31ffffff0effffffcffeffff74feffff11feffffc8fdffffb9fdfffff6fdffff6cfeffffedfeffff4affffff64ffffff41fffffffdfeffffb4feffff78feffff41feffff01feffffb3fdffff59fdfffffafcffffa0fcffff50fcffff0ffcffffe3fbffffcafbffffbcfbffffa6fbffff7cfbffff42fbffff09fbffffddfaffffbafaffff89faffff40fafffff5f9ffffe2f9ffff45faffff36fbffff95fcffff1cfeffff87ffffffb2000000ae010000a1020000b70300000c050000a306000067080000250a00009c0b0000900c0000e60c0000b00c0000270c00008f0b00000b0b0000a30a0000460a0000e7090000930900006909000084090000ea090000880a0000300b0000bb0b0000100c00002f0c00002b0c00001f0c0000250c0000500c0000a70c0000290d0000c50d0000680e0000f90e00006b0f0000ba0f0000eb0f0000101000003e10000084100000e810000058110000ae110000b11100002e1100000e100000680e0000770c0000880a0000dc080000900700009c060000e605000051050000d10400005f040000f603000089030000050300005f020000a901000008010000a2000000870000009b000000a90000008200000021000000acffffff53ffffff34ffffff41ffffff50ffffff48ffffff2cffffff27ffffff5effffffdcffffff890000004801000007020000c6020000910300006204000022050000b50500000a0600002b060000300600002e0600002e0600002806000007060000bc0500003b05000087040000af030000d702000024020000ba0100009f010000c1010000f40100000b020000ed010000a40100004b01000009010000f200000009010000400100008a010000ea010000690200000003000097030000f6030000e503000053030000610200005e010000a20000005a000000700000009f0000009c00000043000000b3ffffff2dffffffeffeffff0bffffff66ffffffd2ffffff2900000066000000860000008600000055000000efffffff65ffffffeffeffffbdfeffffe0feffff38ffffff82ffffff89ffffff40ffffffc7feffff50feffff02feffffe7fdffffeefdfffffffdffff09feffff05fefffffefdffff02feffff20feffff62feffffc7feffff48ffffffd7ffffff6a000000ff0000008d0100001102000084020000e2020000230300003d03000021030000be020000130200003a01000066000000d3ffffffa5ffffffdbffffff47000000b80000000401000023010000260100002901000034010000440100004c010000440100002d01000010010000f9000000e7000000ce000000a3000000600000000d000000c5ffffff9fffffffa3ffffffc2ffffffdcffffffdcffffffcdffffffd9ffffff28000000ce000000a901000081020000290300009a030000f9030000790400003a0500004006000070070000af080000e5090000040b0000030c0000de0c0000a50d0000750e0000690f00007d10000074110000ef1100009c1100006f100000ad0e0000da0c00006a0b0000990a0000580a0000730a0000b70a0000120b0000890b00001f0c0000c10c0000560d0000c10d0000020e00002a0e0000520e0000820e0000ac0e0000b30e0000810e0000150e00008b0d00000a0d0000b60c00009e0c0000b10c0000d00c0000d90c0000bf0c00008d0c00005a0c00003a0c00002d0c0000160c0000ce0b0000320b0000300a0000d508000048070000bd0500005f0400004603000074020000dc010000760100003c01000031010000440100004c01000016010000840000009cffffff88feffff79fdffff78fcffff77fbffff61faffff48f9ffff75f8ffff35f8ffffa3f8ffff8af9ffff7ffaffff2bfbffff7cfbffffb0fbffff10fcffffb3fcffff6efdfffff5fdffff1bfefffff4fdffffbdfdffffaefdffffd2fdffff00feffff04feffffc3fdffff49fdffffc0fcffff4efcffff0afcffffeefbffffdbfbffffa8fbffff35fbffff7afaffff98f9ffffd1f8ffff68f8ffff7ef8fffffcf8ffffa3f9ffff27faffff59faffff31faffffd2f9ffff66f9ffff1af9ffff0ef9ffff4ef9ffffcff9ffff6ffafffff6faffff34fbffff13fbffffa6faffff1cfaffffa6f9ffff5af9ffff33f9ffff15f9ffffe1f8ffff85f8ffff09f8ffff84f7ffff18f7ffffd8f6ffffb7f6ffff85f6ffff01f6ffff0ef5ffffcef3ffffa0f2ffffeef1ffffe0f1ffff43f2ffff9ff2ffff88f2ffffe3f1fffff4f0ffff25f0ffffb7efffff93efffff67efffffebeeffff12eeffff1cedffff5fecffff17ecffff49ecffffceecffff77edffff1ceeffff98eeffffc8eeffff88eeffffceedffffc3ecffffbaebffff0cebffffe3eaffff25ebffff85ebffffb8ebffffabebffff84ebffff86ebffffd7ebffff6decffff14edffffa1edffff10eeffff8deeffff4befffff59f0ffff98f1ffffbff2ffff94f3ffff09f4ffff4bf4ffffa3f4ffff49f5ffff3ff6ffff4ef7ffff26f8ffff8ef8ffff82f8ffff2ef8ffffd4f7ffffa4f7ffffa9f7ffffd5f7ffff12f8ffff55f8ffffa5f8ffff0cf9ffff91f9ffff2ffaffffdbfaffff82fbffff10fcffff75fcffffb1fcffffdafcffff09fdffff50fdffffa6fdfffff4fdffff26feffff53feffffb0feffff77ffffffbf000000630200001504000089050000a70600008b07000068080000600900006c0a00006a0b00003f0c0000e80c0000810d0000240e0000da0e0000910f000024100000791000009210000089100000811000008b1000009b100000961000005a100000e10f0000420f0000a00e00001a0e0000b60d0000600d0000ff0c0000810c0000e40b0000390b0000920a0000090a0000ba090000be0900002b0a0000040b00002c0c0000710d00009a0e00007e0f0000161000007b100000dc1000005f11000009120000bd1200004013000056130000df120000e21100008f100000290f0000e80d0000e50c00000e0c0000350b00002c0a0000e308000077070000230600002a050000ab04000099040000c0040000df040000c304000059040000a7030000c3020000cc010000e400000028000000adffffff77ffffff7effffffb1ffffff0000000060000000c3000000110100002e010000050100009d0000001300000099ffffff4bffffff29ffffff14ffffffe0feffff72feffffcbfdffff02fdffff31fcffff6cfbffffbcfaffff23faffffa8f9ffff4ef9ffff0cf9ffffd0f8ffff84f8ffff17f8ffff8ef7fffffaf6ffff6ef6ffffedf5ffff6cf5ffffd8f4ffff1bf4ffff22f3ffffdff1ffff41f0ffff45eefffff6ebffff74e9ffffdfe6ffff48e4ffffa6e1ffffdadeffffd2dbffffa2d8ffff7cd5ffff9dd2ffff29d0ffff17ceffff3dccffff6ecaffffa1c8fffffdc6ffffd0c5ffff67c5ffffe2c5ffff25c7ffffe8c8ffffd5caffffb6ccffff7dceffff3ed0ffff0dd2fffff9d3ffff17d6ffff95d8ffffb3dbffff9fdfffff49e4ffff60e9ffff7aeeffff6df3ffff73f8ffff0afeffff93040000f30b0000701300000f1a00000b1f00004622000050240000162600006c280000b42b0000cc2f00004234000092380000593c0000653f0000b54100006c430000c744000011460000824700002b490000f34a00009f4c0000054e0000204f000007500000cd5000005d5100007a510000df500000744f00005b4d0000e14a000048480000a8450000f342000018400000273d0000423a000082370000d3340000fb310000be2e00001c2b00004d270000ab23000071200000931d0000d41a0000f1170000d214000096110000700e00007e0b0000bb080000090600005d030000be00000048feffff0afcffff02faffff28f8ffff80f6ffff27f5ffff37f4ffffb5f3ffff78f3ffff34f3ffff9df2ffff8df1ffff18f0ffff80eeffff18edffff18ecffff80ebffff23ebffffb5eafffff8e9ffffd9e8ffff73e7ffff04e6ffffd0e4ffff0fe4ffffede3ffff83e4ffffdbe5ffffe4e7ffff70eaffff28edffffaaefffffa9f1ffff0cf3ffff01f4ffffe1f4fffffaf5ffff68f7fffffdf8ffff67faffff64fbfffff6fbffff5bfcffffe6fcffffc3fdffffe4feffff0b0000000a010000dd010000b1020000b90300000705000076060000bd0700009b080000ff0800001209000029090000950900007a0a0000c10b00002e0d00008c0e0000d30f000029110000bc1200008e14000067160000f417000006190000bd190000801a0000c61b0000c51d000055200000fc2200002b25000076260000c32600003f2600003b250000ff2300009a220000dd2000007f1e00004f1b0000611700000e130000cc0e0000ea0a00007c070000600400006f0100009afeffffe6fbffff65f9ffff1ef7ffff15f5ffff5df3ffff21f2ffff89f1ffffa3f1ffff4af2ffff36f3ffff13f4ffffaff4fffffbf4ffff0af5fffffdf4fffff0f4fffff1f4fffffff4ffff08f5fffff8f4ffffc3f4ffff73f4ffff23f4fffff6f3ffff00f4ffff43f4ffffb6f4ffff4df5ffff03f6ffffd0f6ffffa8f7ffff81f8ffff54f9ffff2bfaffff1afbffff36fcffff84fdfffff8feffff8100000018020000b603000050050000cd0600000a080000f008000081090000db090000270a00007d0a0000e20a00004b0b0000bb0b0000400c0000f30c0000dc0d0000e60e0000df0f00009c100000101100005111000084110000c311000007120000321200002b120000f8110000bb110000ad110000f111000081120000221300007b1300003a1300003a1200009b100000bd0e00000e0d0000e80b0000600b0000560b0000970b0000030c0000a00c0000810d0000a40e0000e80f000014110000fe1100009f120000021300003113000024130000c7120000181200003211000042100000660f0000930e00009c0d00005b0c0000cb0a0000180900008107000030060000210500002904000019030000d401000066000000effeffff87fdffff34fcffffe8faffff90f9ffff27f8ffffb5f6ffff47f5ffffd7f3ffff5bf2ffffc1f0ffff03efffff37edffff7eebffffffe9ffffd5e8ffff04e8ffff80e7ffff30e7ffff03e7fffff6e6ffff0be7ffff46e7ffffa5e7ffff1fe8ffffb6e8ffff77e9ffff60eaffff59ebffff24ecffff7decffff3fecffff78ebffff5deaffff1de9fffface7ffffd3e5ffff56e3ffff37e0ffffbedcffff59d9ffff59d6ffffc6d3ffff74d1ffff37cfffff18cdffff4fcbffff15caffff6ac9ffff14c9ffffc8c8ffff6cc8ffff36c8ffff87c8ffffa3c9ffff7ccbffffb7cdffffe8cfffffccd1ffff5ed3ffffc0d4ffff15d6ffff70d7ffffe1d8ffff83daffff76dcffffc0deffff2de1ffff71e3ffff4ee5ffffc9e6ffff23e8ffffa3e9ffff53ebfffff7ecffff35eeffffe3eeffff2fefffff86efffff48f0ffff8af1ffff0ef3ffff76f4ffff81f5ffff39f6ffffd9f6ffffa7f7ffffc5f8ffff2dfaffffc2fbffff65fdffff07ffffff9f0000002d020000a90300000f05000067060000b4070000000900004a0a0000900b0000d10c0000120e00005a0f0000a8100000f0110000181300000b140000bf14000045150000b715000034160000c716000059170000b9170000aa1700000c170000e81500007914000003130000b6110000971000008a0f0000780e00006c0d0000920c0000180c0000040c0000290c00002c0c0000b70b0000a00a0000f7080000fc060000fd04000030030000a90100005e0000003fffffff3cfeffff61fdffffb9fcffff42fcffffe9fbffff91fbffff23fbffff9dfaffff00faffff44f9ffff4cf8fffff3f6ffff24f5fffff6f2ffff9af0ffff3eeeffffe8ebffff77e9ffffc6e6ffffcae3ffffa5e0ffff92ddffffcedaffff78d8ffff88d6ffffbdd4ffff98d2ffff96cfffffaacbffffcec7ffff2ac6ffff78c9ffff97d3ffff41e4ffffbaf8fffffa0c0000be1d0000272a0000dd3300008e3d0000f2480000a55500008c610000596a0000e96e0000ab6f0000026e00003e6b00001f680000e0640000a8610000b75e00003c5c0000115a0000a957000062540000fa4f0000bd4a000061450000914000008d3c000019390000bb35000017320000242e0000212a0000602600000c23000019200000571d00009c1a0000d6170000131500006b120000ed0f0000920d00003b0b0000b3080000ca0500006f020000c8feffff25fbffffeaf7ffff56f5ffff71f3ffff14f2ffff13f1ffff4cf0ffffaeefffff17efffff46eefffff2ecffffefeaffff58e8ffff81e5ffffd0e2ffff81e0ffff94deffffdddcffff3edbffffcbd9ffffccd8ffff97d8ffff5ed9ffff07dbffff2bddffff44dfffffdee0ffffcde1ffff2de2ffff4de2ffff79e2ffffdee2ffff86e3ffff6de4ffff95e5ffff08e7ffffd5e8fffffdeaffff77edffff2df0fffffdf2ffffacf5fffff1f7ffff87f9ffff51faffff7efaffff79faffffc2faffffb3fbffff5dfdffff8cfffffff00100004104000046060000d0070000be080000fc0800009d080000e207000026070000b9060000c60600004107000001080000da080000b0090000790a00002d0b0000b90b0000040c0000fd0b0000a70b0000270b0000ae0a0000620a0000510a0000690a0000950a0000c50a0000fb0a0000340b00005d0b0000490b0000c50a0000ba090000410800009b0600001f050000050400006003000012030000e7020000ad020000420200009d010000c8000000d9ffffffe8feffff09feffff4bfdffffb8fcffff50fcffff12fcfffffbfbffff04fcffff25fcffff59fcffffa8fcffff14fdffffa9fdffff5dfeffff18ffffffb3ffffff07000000ffffffff9fffffff07ffffff68fefffff0fdffffbefdffffdcfdffff48fefffff7feffffcfffffffa800000052010000a9010000ad010000810100006101000077010000b8010000ea010000cc010000400100006400000084ffffffe7feffffaafeffffb2feffffc4feffffb0feffff70feffff2efeffff1afeffff4afeffff9dfeffffd1feffffabfeffff1ffeffff51fdffff78fcffffaffbffffe0faffffdbf9ffff83f8ffffe0f6ffff0bf5ffff03f3ffff93f0ffff74edffff8ee9ffff23e5ffffbfe0fffff6dcffff1edaffff39d8ffff11d7ffff62d6fffff5d5ffff9fd5ffff44d5ffffe7d4ffffbfd4ffff20d5ffff50d6ffff54d8fffff5daffff0cdeffffe0e1ffff3ce7ffff11efffffd4f9fffff6060000e7140000a1210000762b0000a531000078340000e0340000f03300006a3200009b3000007c2e0000ea2b0000cd2800003b25000064210000821d0000c41900003e160000f1120000e20f0000190d0000b10a0000c1080000510700004d06000090050000ef0400004804000091030000d702000035020000c401000086010000660100003b010000e30000005a000000c4ffffff52ffffff24ffffff2fffffff3dffffff17ffffffaffeffff29feffffc2fdffff9bfdffff9dfdffff86fdffff1bfdffff55fcffff6bfbffffabfaffff4dfaffff51faffff8afaffffbcfaffffc0faffff94faffff50faffff0bfaffffcaf9ffff7ff9ffff13f9ffff7af8ffffc5f7ffff20f7ffffbff6ffffc8f6ffff37f7ffffe5f7ffff94f8ffff0ff9ffff44f9ffff3ff9ffff1df9fffff4f8ffffcef8ffffa3f8ffff63f8ffff01f8ffff71f7ffffabf6ffffadf5ffff82f4ffff4ff3ffff49f2ffffaaf1ffff8ff1ffffedf1ffff85f2ffff04f3ffff26f3ffffdef2ffff59f2ffffecf1ffffe7f1ffff68f2ffff4ef3ffff49f4ffff06f5ffff5cf5ffff56f5ffff25f5fffffef4fffffdf4ffff1cf5ffff50f5ffff8ff5ffffe3f5ffff47f6ffffa1f6ffffc2f6ffff7af6ffffbbf5ffffadf4ffff8ff3ffff92f2ffffbcf1fffff2f0ffff17f0ffff39efffff8beeffff48eeffff8ceeffff46efffff49f0ffff75f1ffffc6f2ffff4bf4ffff1af6ffff48f8fffffcfaffff79feffff06030000b6080000290f000095150000071b0000cf1e0000c520000040210000cf200000dd1f0000951e0000ed1c0000d61a000064180000d2150000681300005a110000b60f0000620e0000280d0000ce0b0000360a0000590800004a06000023040000fa010000ecffffff2ffeffff24fdffff2cfdffff76feffffc60000007d030000cb05000017070000400700009f060000c90500003e05000035050000a20500005e0600005707000098080000370a00003b0c00008a0e0000f410000054130000a5150000fb1700006b1a0000f71c0000781f0000b72100008a230000df240000c72500005d260000b7260000d4260000b0260000462600009b250000ba240000b52300009c2200008921000095200000d21f0000401f0000c61e0000411e0000991d0000d31c00000f1c0000751b0000161b0000dc1a0000971a0000231a000083190000ea180000951800009a180000cf180000d31800004a180000101700004e1500005e1300009b11000039100000430f0000a70e0000450e0000f90d00009c0d00000c0d00003c0c00003c0b0000370a000057090000b308000045080000f6070000a60700003c070000ac060000ee05000005050000070400000d0300002c0200006f010000cc000000320000009bffffff02ffffff70feffffdefdffff3efdffff87fcffffbcfbfffffbfaffff66faffff11faffffeaf9ffffc4f9ffff72f9ffffe0f8ffff26f8ffff79f7ffff0bf7fffff5f6ffff2af7ffff83f7ffffd9f7ffff14f8ffff2df8ffff2af8ffff0af8ffffcef7ffff71f7ffff03f7ffff9cf6ffff4ef6ffff16f6ffffcdf5ffff41f5ffff5ef4ffff4ff3ffff7ff2ffff61f2ffff32f3ffffccf4ffffb5f6ffff59f8ffff4cf9ffff64f9ffffadf8ffff55f7ffff8ff5ffffa0f3ffffd7f1ffff7ff0ffffbbefffff70efffff45efffffd2eeffffd0edffff3cecffff4ceaffff56e8ffffabe6ffff8fe5ffff27e5ffff6fe5ffff35e6ffff19e7ffffb2e7ffffb9e7ffff30e7ffff51e6ffff65e5ffff91e4ffffbae3ffffa9e2ffff37e1ffff86dfffffefddffffd6dcffff6cdcffff8bdcffffc0dcffff85dcffff7ddbffff9bd9ffff1bd7ffff5dd4ffffbcd1ffff66cfffff65cdffffa8cbffff31caffff14c9ffff75c8ffff62c8ffffbdc8ffff44c9ffffa9c9ffffc9c9ffffacc9ffff70c9ffff28c9ffffccc8ffff5ac8ffff07c8ffff44c8ffff9fc9ffff6bccffff9ad0ffffd4d5ffffcadbffff8fe2ffff94eaffff45f4ffffa0ffffffe10b0000ce170000242200002b2a0000de2f0000c03300007836000078380000db3900008a3a0000663a000073390000da370000dc350000a633000044310000a12e0000992b00002328000063240000b1200000711d0000e11a000005190000a217000070160000591500008d1400005f140000ed140000e5150000a21600009c160000e61500004a150000b715000084170000001a0000d31b0000ff1b0000ac1a00001b190000ae180000cb1900007b1b0000181c0000871a0000f8160000a2120000c20e0000ad0b0000bb080000df04000087ffffffe1f8ffff9ef1ffff60eaffff72e3ffffe0dcffffc2d6ffff61d1ffff11cdfffff2c9ffffd4c7ffff5fc6ffff56c5ffffb1c4ffff8ec4fffff5c4ffffbac5ffff85c6fffffac6ffffe4c6ffff37c6fffff3c4ffff24c3ffffe8c0ffff8ebeffff9fbcffffa8bbfffff3bbffff43bdffffdebeffffe1bfffffc7bfffffb7beffff79bdffff08bdffff0fbeffff96c0ffff1fc4fffffec7ffffbccbffff3bcfffff98d2ffffecd5ffff2dd9ffff3cdcffff0ddfffffb9e1ffff6ee4ffff40e7ffff0deaffff86ecffff65eeffff8eefffff14f0ffff14f0ffff95efffff86eeffffdfecffffd3eaffffd5e8ffff7ae7ffff30e7ffff18e8ffff02eaffff8fecffff61efffff2ff2ffffc5f4ffff04f7fffffbf8fffff3faffff65fdffffb1000000c7040000ee0800000f0c00003a0d0000480c0000040a0000ca070000db060000c50700004c0a0000c10d0000891100006c15000098190000531e0000b223000062290000ad2e0000ac320000a03400005e3400007f32000047300000252f00000f3000002d330000eb3700008a3d000098430000124a00001351000050580000da5e000066630000d7640000cc620000bd5d0000bc560000f74e0000624700007f400000733a00001e3500003c3000008e2b0000f526000092220000b41e0000ae1b00009519000026180000d1160000fd1400004a120000b60e00008b0a00002e060000ec010000e1fdfffffbf9ffff26f6ffff58f2ffff96eeffffe3eaffff26e7ffff2be3ffffbedeffffc8d9ffff6bd4fffff7ceffffc6c9ffff14c5ffffefc0ffff4dbdffff40baffff14b8ffff46b7ffff4bb8ffff37bbffff86bfffff2ec4fffff1c7ffffe9c9ffffeac9ffff91c8fffff9c6ffff22c6ffff81c6ffffe5c7ffffadc9ffff41cbffff6accffff68cdffffc1ceffffddd0ffffc8d3ffff16d7ffff1edaffff43dcffff46ddffff67ddffff34ddffff3cddffffc3ddffffacdeffffb7dfffffd2e0ffff3fe2ffff6de4ffff90e7ffff57ebffff05efffffe3f1ffffaff3ffffbbf4ffff91f5ffff7ef6ffff77f7ffff67f8ffffb6f9ffff69fcffff89010000380900000712000054190000801c0000511a000092130000970a0000fa01000067fbffff25f7ffff85f4ffffa5f2ffff0af1ffffbceffffff9eeffffd8eeffff1befffff49effffff1eeffffd3edfffff2ebffff76e9ffff99e6ffff99e3ffffcee0ffffbddeffff09deffff37dfffff61e2fffffbe6ffff02ecffff62f0ffff72f3ffff2af5ffff05f6ffff96f6ffff3cf7fffffcf7ffffacf8ffff24f9ffff62f9ffff80f9ffff93f9ffffa2f9ffffa6f9ffff91f9ffff56f9ffffe5f8ffff2bf8ffff25f7ffffeaf5ffffadf4ffff9af3ffffb6f2ffffd8f1ffffcef0ffff9aefffff8aeeffff23eeffffe6eeffff2bf1ffff31f5ffff38fbffff74030000b80d0000ef1800000523000063290000002a000067240000171a0000060e0000880300003bfdffff55fcffff9b000000c408000005130000c01d0000ef2700003e3100009c390000a5400000464500002e460000df4200009b3c0000603600009633000043360000ed3d00000a480000af51000040590000ff5e000031640000a6690000d46e000016720000c6710000426d000032650000075b0000485000000f460000093d000098350000fa2f00003b2c0000222a000037290000e02800008028000095270000c3250000f32200005c1f0000841b0000061800004d1500005e130000db1100004a1000005c0e00001f0c0000e0090000f80700008b06000079050000780400003c030000a3010000baffffffabfdffffb4fbffff02faffffa7f8ffff96f7ffffa1f6ffff9cf5ffff63f4fffff4f2ffff6af1fffff2efffffb5eeffffc8edffff26edffffadecffff2eecffff86ebffffa1eaffff89e9ffff5de8ffff45e7ffff59e6ffffa8e5ffff2ee5ffffe5e4ffffc0e4ffffb7e4ffffc1e4ffffe1e4ffff2be5ffffbee5ffffb1e6ffff03e8ffff8be9ffff10ebffff72ecffffc5edffff54efffff7ff1ffff7bf4ffff33f8ffff4dfcffff5e00000027040000a3070000f60a0000320e000039110000c013000087150000891600000e1700007c1700002018000005190000fb190000be1a00001a1b0000fa1a0000681a00007719000043180000e51600007815000014140000cd120000b9110000f210000088100000771000009b100000ba1000009f10000036100000890f0000b30e0000bb0d0000900c0000140b00003e0900002d0700002905000087030000840200002b02000055020000b6020000fa020000e6020000660200008f0100008b0000008effffffb4feffff11feffffa2fdffff60fdffff37fdffff0ffdffffd2fcffff75fcfffffffbffff88fbffff27fbffffe2faffffb1faffff85faffff5bfaffff45faffff5cfaffffb0faffff3afbffffe6fbffff98fcffff45fdffffe9fdffff84feffff0effffff7effffffc6ffffffe6ffffffeaffffffeaffffff080000006f0000003701000065020000d5030000440500006a060000220700007a070000ab070000ef0700005d080000d50800002409000022090000cf0800004c080000bf07000036070000a4060000f60500003505000086040000210400002b0400009f0400004d050000f205000057060000690600003e06000005060000ee0500001406000077060000f406000067070000b7070000eb0700002208000079080000f108000070090000ca090000de090000a509000035090000aa08000021080000aa07000049070000f8060000a30600003306000099050000e0040000250400008a0300001c030000c90200006a020000dc0100001c010000420000006bffffffabfeffff04feffff66fdffffc2fcffff15fcffff72fbfffff6faffffc4faffffe8faffff55fbffffdffbffff56fcffff96fcffff9bfcffff7efcffff5cfcffff47fcffff40fcffff3ffcffff3bfcffff31fcffff22fcffff09fcffffe2fbffffabfbffff6ffbffff42fbffff32fbffff40fbffff62fbffff88fbffffacfbffffcefbfffffafbffff38fcffff85fcffffd0fcffff09fdffff31fdffff5efdffffb7fdffff55feffff33ffffff290000000b010000b50100002f020000960200000403000076030000d1030000f7030000da030000930300004c0300003403000062030000d403000063040000d3040000e404000076040000a3030000c40200004e0200008f02000080030000be040000bb0500000c060000960500008404000021030000aa0100002e000000a8feffff09fdffff53fbffff88f9ffffb0f7ffffd0f5fffff1f3ffff1ef2ffff63f0ffffbaeeffff1bedffff75ebffffc6e9ffff10e8ffff56e6ffff94e4ffffc7e2fffffce0ffff4cdfffffd9ddffffacdcffffafdbffffb4daffff95d9ffff4ed8fffffad6ffffb8d5ffff8fd4ffff56d3ffffd2d1ffffe2cfffffa6cdffff7bcbffffd8c9fffffec8ffffd0c8ffffe8c8fffff1c8ffff08c9ffffe7c9ffff97ccffffdfd1ffffd4d9ffffd8e3ffff19efffff2bfbffff42080000d5160000e62600008b3700000e470000a0530000195c00006c600000676100002f600000a95d0000425a000011560000105100005f4b0000484500002c3f0000643900002a3400008d2f0000822b0000f0270000be240000e22100005c1f0000391d0000841b0000411a000060190000bd1800001f18000048170000091600005114000026120000990f0000b20c00007c09000012060000ad020000a5ffffff48fdffffbdfbffffedfaffff99faffff77faffff5dfaffff42faffff2bfaffff15faffffedf9ffffa3f9ffff33f9ffffacf8ffff22f8ffff9ff7ffff1ef7ffff96f6ffff0ff6ffff9ff5ffff62f5ffff6af5ffffa9f5fffffdf5ffff3cf6ffff46f6ffff0cf6ffff98f5ffff0ef5ffff99f4ffff69f4ffff90f4ffff03f5ffff99f5ffff32f6ffffc9f6ffff72f7ffff44f8ffff2ff9fffff4f9ffff50faffff2dfaffffc1f9ffff77f9ffffb3f9ffff91faffffd9fbffff26fdffff21feffffaafeffffdafeffffe0feffffe9feffff07ffffff34ffffff63ffffff91ffffffcdffffff34000000e3000000ce010000c002000070030000a103000052030000bd02000035020000f3010000fa0100002702000054020000730200008e020000ad020000c0020000af0200007302000023020000f20100000e0200008c0200005303000031040000e9040000470500002d050000a2040000d903000027030000da0200000d03000089030000dc0300008f030000680200008800000058feffff46fcffff93faffff3af9ffff01f8ffffa7f6ffff04f5ffff15f3fffff1f0ffffb5eeffff77ecffff44eaffff1fe8ffff0ee6ffff18e4ffff4ce2ffffb3e0ffff50dfffff19defffff9dcffffcfdbffff84daffff17d9ffffa4d7ffff5cd6ffff73d5ffff02d5fffff7d4ffff13d5ffff0bd5ffff9cd4ffffb0d3ffff5ed2ffffe0d0ffff70cfffff35ceffff34cdffff56ccffff73cbffff69caffff23c9ffffa2c7ffff05c6ffff7ac4ffff26c3ffff04c2ffffd5c0ffff36bfffffd9bcffffd8b9ffffc0b6ffff53b4ffff04b3ffff9fb2ffff8bb2ffff97b2ffffc3b3ffff56b8ffffd5c2ffff6cd4ffffceebffff7e050000961d0000c931000069420000a65100009a6100009c720000ee820000f38f0000e2970000cf9a0000599a00008b980000c49600005d950000089400006c920000\","
+      ],
+      "context_after": [
+        "  },",
+        "  \"expand\": null,",
+        "  \"ALGO\": {},"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1244,
+      "line": "def _bigdata_fname(doc: Optional[Dict[str, Any]]) -> str:",
+      "context_before": [
+        "    return bool(str(bd.get(\"raw\") or bd.get(\"RAW\") or \"\").strip())",
+        "",
+        ""
+      ],
+      "context_after": [
+        "    if not doc:",
+        "        return \"\"",
+        "    bd = doc.get(\"bigdata\") or {}"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1248,
+      "line": "    return str(bd.get(\"fname\") or bd.get(\"FName\") or \"\").strip()",
+      "context_before": [
+        "    if not doc:",
+        "        return \"\"",
+        "    bd = doc.get(\"bigdata\") or {}"
+      ],
+      "context_after": [
+        "",
+        "",
+        "def _is_sleep_ppg_pack_fname(doc: Optional[Dict[str, Any]]) -> bool:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1251,
+      "line": "def _is_sleep_ppg_pack_fname(doc: Optional[Dict[str, Any]]) -> bool:",
+      "context_before": [
+        "    return str(bd.get(\"fname\") or bd.get(\"FName\") or \"\").strip()",
+        "",
+        ""
+      ],
+      "context_after": [
+        "    \"\"\"与 SWBusinessService classifyPPGPackCategoryByFileName 一致：睡眠 PPG 包常见 ``sleep_*.proppg``。\"\"\"",
+        "    fn = _bigdata_fname(doc)",
+        "    if not fn:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1253,
+      "line": "    fn = _bigdata_fname(doc)",
+      "context_before": [
+        "",
+        "def _is_sleep_ppg_pack_fname(doc: Optional[Dict[str, Any]]) -> bool:",
+        "    \"\"\"与 SWBusinessService classifyPPGPackCategoryByFileName 一致：睡眠 PPG 包常见 ``sleep_*.proppg``。\"\"\""
+      ],
+      "context_after": [
+        "    if not fn:",
+        "        return False",
+        "    base = fn.replace(\"\\\\\", \"/\").split(\"/\")[-1].lower()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1269,
+      "line": "    多候选时：睡眠 PPG_PACK（fname 以 sleep_ 开头）优先，其次 category 254，再 255；",
+      "context_before": [
+        "",
+        "def _prioritize_ppg_aggregate_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:",
+        "    \"\"\""
+      ],
+      "context_after": [
+        "    同组内按 updtime 新到旧。不降低 HRV 阈值，靠换一条更长/更干净的 raw。",
+        "    \"\"\"",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1274,
+      "line": "        sleep_pri = 0 if _is_sleep_ppg_pack_fname(d) else 1",
+      "context_before": [
+        "    \"\"\"",
+        "",
+        "    def sort_key(d: Dict[str, Any]) -> Tuple[int, int, float]:"
+      ],
+      "context_after": [
+        "        cat = int(d.get(\"category\") or 0)",
+        "        if cat == 254:",
+        "            cat_pri = 0"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 1367,
+      "line": "        \"fname\": _bigdata_fname(doc),",
+      "context_before": [
+        "        \"recordtime\": str(doc.get(\"recordtime\") or \"\"),",
+        "        \"updtime\": ut_s,",
+        "        \"category\": int(doc.get(\"category\") or 0),"
+      ],
+      "context_after": [
+        "    }",
+        "",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 3609,
+      "line": "                \"aggregate-window-latest: skip rid=%s fname=%s err=%s\",",
+      "context_before": [
+        "            )",
+        "        except Exception as ex:",
+        "            logger.warning("
+      ],
+      "context_after": [
+        "                trace.get(\"mongo_record_id\"),",
+        "                trace.get(\"fname\"),",
+        "                ex,"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 3611,
+      "line": "                trace.get(\"fname\"),",
+      "context_before": [
+        "            logger.warning(",
+        "                \"aggregate-window-latest: skip rid=%s fname=%s err=%s\",",
+        "                trace.get(\"mongo_record_id\"),"
+      ],
+      "context_after": [
+        "                ex,",
+        "            )",
+        "            skipped.append("
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 3617,
+      "line": "                    \"fname\": trace.get(\"fname\"),",
+      "context_before": [
+        "            skipped.append(",
+        "                {",
+        "                    \"mongo_record_id\": trace.get(\"mongo_record_id\"),"
+      ],
+      "context_after": [
+        "                    \"error\": str(ex),",
+        "                }",
+        "            )"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\http_api.py",
+      "line_number": 3645,
+      "line": "                    \"fname\": trace.get(\"fname\"),",
+      "context_before": [
+        "            skipped.append(",
+        "                {",
+        "                    \"mongo_record_id\": trace.get(\"mongo_record_id\"),"
+      ],
+      "context_after": [
+        "                    \"window_reason\": result.get(\"window_reason\"),",
+        "                    \"error_message\": (result.get(\"error_message\") or \"\")[:240],",
+        "                }"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 85,
+      "line": "        fname = tmp_path / f\"{cosmo.name}.{format}\"",
+      "context_before": [
+        "        if (format, Cosmology) not in readwrite_registry._readers:",
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        ""
+      ],
+      "context_after": [
+        "        cosmo.write(fname, format=format)",
+        "",
+        "        # Also test kwarg \"overwrite\""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 86,
+      "line": "        cosmo.write(fname, format=format)",
+      "context_before": [
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        "",
+        "        fname = tmp_path / f\"{cosmo.name}.{format}\""
+      ],
+      "context_after": [
+        "",
+        "        # Also test kwarg \"overwrite\"",
+        "        assert fname.is_file()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 89,
+      "line": "        assert fname.is_file()",
+      "context_before": [
+        "        cosmo.write(fname, format=format)",
+        "",
+        "        # Also test kwarg \"overwrite\""
+      ],
+      "context_after": [
+        "        with pytest.raises(IOError):",
+        "            cosmo.write(fname, format=format, overwrite=False)",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 91,
+      "line": "            cosmo.write(fname, format=format, overwrite=False)",
+      "context_before": [
+        "        # Also test kwarg \"overwrite\"",
+        "        assert fname.is_file()",
+        "        with pytest.raises(IOError):"
+      ],
+      "context_after": [
+        "",
+        "        assert fname.exists()  # overwrite file existing file",
+        "        cosmo.write(fname, format=format, overwrite=True)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 93,
+      "line": "        assert fname.exists()  # overwrite file existing file",
+      "context_before": [
+        "        with pytest.raises(IOError):",
+        "            cosmo.write(fname, format=format, overwrite=False)",
+        ""
+      ],
+      "context_after": [
+        "        cosmo.write(fname, format=format, overwrite=True)",
+        "",
+        "        # Read back"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 94,
+      "line": "        cosmo.write(fname, format=format, overwrite=True)",
+      "context_before": [
+        "            cosmo.write(fname, format=format, overwrite=False)",
+        "",
+        "        assert fname.exists()  # overwrite file existing file"
+      ],
+      "context_after": [
+        "",
+        "        # Read back",
+        "        got = Cosmology.read(fname, format=format)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 97,
+      "line": "        got = Cosmology.read(fname, format=format)",
+      "context_before": [
+        "        cosmo.write(fname, format=format, overwrite=True)",
+        "",
+        "        # Read back"
+      ],
+      "context_after": [
+        "",
+        "        assert got == cosmo",
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 115,
+      "line": "        fname = str(tmp_path / f\"{cosmo.name}.{format}\")",
+      "context_before": [
+        "        if (format, Cosmology) not in readwrite_registry._readers:",
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        ""
+      ],
+      "context_after": [
+        "        cosmo.write(fname, format=format)",
+        "",
+        "        # read with the same class that wrote."
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 116,
+      "line": "        cosmo.write(fname, format=format)",
+      "context_before": [
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        "",
+        "        fname = str(tmp_path / f\"{cosmo.name}.{format}\")"
+      ],
+      "context_after": [
+        "",
+        "        # read with the same class that wrote.",
+        "        got = cosmo_cls.read(fname, format=format)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 119,
+      "line": "        got = cosmo_cls.read(fname, format=format)",
+      "context_before": [
+        "        cosmo.write(fname, format=format)",
+        "",
+        "        # read with the same class that wrote."
+      ],
+      "context_after": [
+        "        assert got == cosmo",
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 124,
+      "line": "        got = Cosmology.read(fname, format=format, cosmology=cosmo_cls)",
+      "context_before": [
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))",
+        "",
+        "        # this should be equivalent to"
+      ],
+      "context_after": [
+        "        assert got == cosmo",
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 129,
+      "line": "        got = Cosmology.read(fname, format=format, cosmology=cosmo_cls.__qualname__)",
+      "context_before": [
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))",
+        "",
+        "        # and also"
+      ],
+      "context_after": [
+        "        assert got == cosmo",
+        "        assert (not metaio) ^ (dict(got.meta) == dict(cosmo.meta))",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 173,
+      "line": "        fname = tmp_path / f\"{cosmo.name}.{format}\"",
+      "context_before": [
+        "        if (format, Cosmology) not in readwrite_registry._readers:",
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        ""
+      ],
+      "context_after": [
+        "        cosmo.write(fname, format=format)",
+        "",
+        "        # class mismatch"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 174,
+      "line": "        cosmo.write(fname, format=format)",
+      "context_before": [
+        "            pytest.xfail(f\"no read method is registered for format {format!r}\")",
+        "",
+        "        fname = tmp_path / f\"{cosmo.name}.{format}\""
+      ],
+      "context_after": [
+        "",
+        "        # class mismatch",
+        "        # when reading directly"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 179,
+      "line": "            w0wzCDM.read(fname, format=format)",
+      "context_before": [
+        "        # class mismatch",
+        "        # when reading directly",
+        "        with pytest.raises(TypeError, match=\"missing 1 required\"):"
+      ],
+      "context_after": [
+        "",
+        "        with pytest.raises(TypeError, match=\"missing 1 required\"):",
+        "            Cosmology.read(fname, format=format, cosmology=w0wzCDM)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 182,
+      "line": "            Cosmology.read(fname, format=format, cosmology=w0wzCDM)",
+      "context_before": [
+        "            w0wzCDM.read(fname, format=format)",
+        "",
+        "        with pytest.raises(TypeError, match=\"missing 1 required\"):"
+      ],
+      "context_after": [
+        "",
+        "        # when specifying the class",
+        "        with pytest.raises(ValueError, match=\"`cosmology` must be either\"):"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_connect.py",
+      "line_number": 186,
+      "line": "            w0wzCDM.read(fname, format=format, cosmology=\"FlatLambdaCDM\")",
+      "context_before": [
+        "",
+        "        # when specifying the class",
+        "        with pytest.raises(ValueError, match=\"`cosmology` must be either\"):"
+      ],
+      "context_after": [
+        "",
+        "",
+        "###############################################################################"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_json.py",
+      "line_number": 139,
+      "line": "        tempfname = tmp_path / f\"{cosmo.name}_temp.json\"",
+      "context_before": [
+        "            L[:i] + L[L.index(\", \", L.index(\", \", i) + 1) + 2 :]",
+        "        )  # second occurrence  : #203",
+        ""
+      ],
+      "context_after": [
+        "        tempfname.write_text(\"\".join(L))",
+        "        # read with the same class that wrote fills in the missing info with",
+        "        # the default value"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_json.py",
+      "line_number": 140,
+      "line": "        tempfname.write_text(\"\".join(L))",
+      "context_before": [
+        "        )  # second occurrence  : #203",
+        "",
+        "        tempfname = tmp_path / f\"{cosmo.name}_temp.json\""
+      ],
+      "context_after": [
+        "        # read with the same class that wrote fills in the missing info with",
+        "        # the default value",
+        "        got = cosmo_cls.read(tempfname, format=\"json\")"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_json.py",
+      "line_number": 143,
+      "line": "        got = cosmo_cls.read(tempfname, format=\"json\")",
+      "context_before": [
+        "        tempfname.write_text(\"\".join(L))",
+        "        # read with the same class that wrote fills in the missing info with",
+        "        # the default value"
+      ],
+      "context_after": [
+        "        got2 = read(tempfname, format=\"json\", cosmology=cosmo_cls)",
+        "        got3 = read(tempfname, format=\"json\", cosmology=cosmo_cls.__qualname__)",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_json.py",
+      "line_number": 144,
+      "line": "        got2 = read(tempfname, format=\"json\", cosmology=cosmo_cls)",
+      "context_before": [
+        "        # read with the same class that wrote fills in the missing info with",
+        "        # the default value",
+        "        got = cosmo_cls.read(tempfname, format=\"json\")"
+      ],
+      "context_after": [
+        "        got3 = read(tempfname, format=\"json\", cosmology=cosmo_cls.__qualname__)",
+        "",
+        "        assert (got == got2) and (got2 == got3)  # internal consistency"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\cosmology\\_src\\tests\\io\\test_json.py",
+      "line_number": 145,
+      "line": "        got3 = read(tempfname, format=\"json\", cosmology=cosmo_cls.__qualname__)",
+      "context_before": [
+        "        # the default value",
+        "        got = cosmo_cls.read(tempfname, format=\"json\")",
+        "        got2 = read(tempfname, format=\"json\", cosmology=cosmo_cls)"
+      ],
+      "context_after": [
+        "",
+        "        assert (got == got2) and (got2 == got3)  # internal consistency",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 732,
+      "line": "            for fname, f in self.funcsym[state]:",
+      "context_before": [
+        "        for state in self.stateinfo:",
+        "            # Validate all rules defined by functions",
+        ""
+      ],
+      "context_after": [
+        "                line = f.__code__.co_firstlineno",
+        "                file = f.__code__.co_filename",
+        "                module = inspect.getmodule(f)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 738,
+      "line": "                tokname = self.toknames[fname]",
+      "context_before": [
+        "                module = inspect.getmodule(f)",
+        "                self.modules.add(module)",
+        ""
+      ],
+      "context_after": [
+        "                if isinstance(f, types.MethodType):",
+        "                    reqargs = 2",
+        "                else:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 760,
+      "line": "                    c = re.compile('(?P<%s>%s)' % (fname, _get_regex(f)), self.reflags)",
+      "context_before": [
+        "                    continue",
+        "",
+        "                try:"
+      ],
+      "context_after": [
+        "                    if c.match(''):",
+        "                        self.log.error(\"%s:%d: Regular expression for rule '%s' matches empty string\", file, line, f.__name__)",
+        "                        self.error = True"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 950,
+      "line": "        for fname, f in linfo.funcsym[state]:",
+      "context_before": [
+        "        regex_list = []",
+        "",
+        "        # Add rules defined by functions first"
+      ],
+      "context_after": [
+        "            regex_list.append('(?P<%s>%s)' % (fname, _get_regex(f)))",
+        "            if debug:",
+        "                debuglog.info(\"lex: Adding rule %s -> '%s' (state '%s')\", fname, _get_regex(f), state)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 951,
+      "line": "            regex_list.append('(?P<%s>%s)' % (fname, _get_regex(f)))",
+      "context_before": [
+        "",
+        "        # Add rules defined by functions first",
+        "        for fname, f in linfo.funcsym[state]:"
+      ],
+      "context_after": [
+        "            if debug:",
+        "                debuglog.info(\"lex: Adding rule %s -> '%s' (state '%s')\", fname, _get_regex(f), state)",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\extern\\ply\\lex.py",
+      "line_number": 953,
+      "line": "                debuglog.info(\"lex: Adding rule %s -> '%s' (state '%s')\", fname, _get_regex(f), state)",
+      "context_before": [
+        "        for fname, f in linfo.funcsym[state]:",
+        "            regex_list.append('(?P<%s>%s)' % (fname, _get_regex(f)))",
+        "            if debug:"
+      ],
+      "context_after": [
+        "",
+        "        # Now add all of the simple rules",
+        "        for name, r in linfo.strsym[state]:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\ascii\\cparser.pyx",
+      "line_number": 132,
+      "line": "    def __cinit__(self, fname):",
+      "context_before": [
+        "        const void *mmap_ptr",
+        "        Py_buffer buf",
+        ""
+      ],
+      "context_after": [
+        "        self.fhandle = open(fname, 'r')",
+        "        if not self.fhandle:",
+        "            raise OSError('File \"{0}\" could not be opened'.format(fname))"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\ascii\\cparser.pyx",
+      "line_number": 133,
+      "line": "        self.fhandle = open(fname, 'r')",
+      "context_before": [
+        "        Py_buffer buf",
+        "",
+        "    def __cinit__(self, fname):"
+      ],
+      "context_after": [
+        "        if not self.fhandle:",
+        "            raise OSError('File \"{0}\" could not be opened'.format(fname))",
+        "        self.mmap = mmap.mmap(self.fhandle.fileno(), 0, access=mmap.ACCESS_READ)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\ascii\\cparser.pyx",
+      "line_number": 135,
+      "line": "            raise OSError('File \"{0}\" could not be opened'.format(fname))",
+      "context_before": [
+        "    def __cinit__(self, fname):",
+        "        self.fhandle = open(fname, 'r')",
+        "        if not self.fhandle:"
+      ],
+      "context_after": [
+        "        self.mmap = mmap.mmap(self.fhandle.fileno(), 0, access=mmap.ACCESS_READ)",
+        "        cdef Py_ssize_t buf_len = len(self.mmap)",
+        "        PyObject_GetBuffer(self.mmap, &self.buf, PyBUF_SIMPLE)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\hdu\\compressed\\tests\\test_compressed.py",
+      "line_number": 97,
+      "line": "        fname = download_file(",
+      "context_before": [
+        "        np.random.seed(42)",
+        "",
+        "        # Basically what scipy.datasets.ascent() does."
+      ],
+      "context_after": [
+        "            \"https://github.com/scipy/dataset-ascent/blob/main/ascent.dat?raw=true\"",
+        "        )",
+        "        with open(fname, \"rb\") as f:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\hdu\\compressed\\tests\\test_compressed.py",
+      "line_number": 100,
+      "line": "        with open(fname, \"rb\") as f:",
+      "context_before": [
+        "        fname = download_file(",
+        "            \"https://github.com/scipy/dataset-ascent/blob/main/ascent.dat?raw=true\"",
+        "        )"
+      ],
+      "context_after": [
+        "            scipy_data = np.array(pickle.load(f))",
+        "",
+        "        data = scipy_data + np.random.randn(512, 512) * 10"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\hdu\\groups.py",
+      "line_number": 485,
+      "line": "                fname = self.data.dtype.names[0]",
+      "context_before": [
+        "                should_swap = False",
+        "            else:",
+        "                output = self.data"
+      ],
+      "context_after": [
+        "                byteorder = self.data.dtype.fields[fname][0].str[0]",
+        "                should_swap = byteorder in swap_types",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\hdu\\groups.py",
+      "line_number": 486,
+      "line": "                byteorder = self.data.dtype.fields[fname][0].str[0]",
+      "context_before": [
+        "            else:",
+        "                output = self.data",
+        "                fname = self.data.dtype.names[0]"
+      ],
+      "context_after": [
+        "                should_swap = byteorder in swap_types",
+        "",
+        "            if should_swap:"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_image.py",
+      "line_number": 263,
+      "line": "            r[0].header.rename_keyword(\"filename\", \"fname\")",
+      "context_before": [
+        "            )",
+        "",
+        "            # rename a keyword"
+      ],
+      "context_after": [
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"history\")",
+        "",
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"simple\")"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_image.py",
+      "line_number": 264,
+      "line": "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"history\")",
+      "context_before": [
+        "",
+        "            # rename a keyword",
+        "            r[0].header.rename_keyword(\"filename\", \"fname\")"
+      ],
+      "context_after": [
+        "",
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"simple\")",
+        "            r[0].header.rename_keyword(\"fname\", \"filename\")"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_image.py",
+      "line_number": 266,
+      "line": "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"simple\")",
+      "context_before": [
+        "            r[0].header.rename_keyword(\"filename\", \"fname\")",
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"history\")",
+        ""
+      ],
+      "context_after": [
+        "            r[0].header.rename_keyword(\"fname\", \"filename\")",
+        "",
+        "            # get a subsection of data"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_image.py",
+      "line_number": 267,
+      "line": "            r[0].header.rename_keyword(\"fname\", \"filename\")",
+      "context_before": [
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"history\")",
+        "",
+        "            pytest.raises(ValueError, r[0].header.rename_keyword, \"fname\", \"simple\")"
+      ],
+      "context_after": [
+        "",
+        "            # get a subsection of data",
+        "            assert np.array_equal("
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_structured.py",
+      "line_number": 76,
+      "line": "        fname = self.data(\"stddata.fits\")",
+      "context_before": [
+        "",
+        "class TestStructured(FitsTestCase):",
+        "    def test_structured(self):"
+      ],
+      "context_after": [
+        "",
+        "        data1, h1 = fits.getdata(fname, ext=1, header=True)",
+        "        data2, h2 = fits.getdata(fname, ext=2, header=True)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_structured.py",
+      "line_number": 78,
+      "line": "        data1, h1 = fits.getdata(fname, ext=1, header=True)",
+      "context_before": [
+        "    def test_structured(self):",
+        "        fname = self.data(\"stddata.fits\")",
+        ""
+      ],
+      "context_after": [
+        "        data2, h2 = fits.getdata(fname, ext=2, header=True)",
+        "",
+        "        st = get_test_data()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\fits\\tests\\test_structured.py",
+      "line_number": 79,
+      "line": "        data2, h2 = fits.getdata(fname, ext=2, header=True)",
+      "context_before": [
+        "        fname = self.data(\"stddata.fits\")",
+        "",
+        "        data1, h1 = fits.getdata(fname, ext=1, header=True)"
+      ],
+      "context_after": [
+        "",
+        "        st = get_test_data()",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 404,
+      "line": "    fname = os.path.join(\"~\", \"output\")",
+      "context_before": [
+        "",
+        "",
+        "def test_write_tilde_path(home_is_tmpdir):"
+      ],
+      "context_after": [
+        "",
+        "    t = Table()",
+        "    t[\"a\"] = [1, 2, 3]"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 408,
+      "line": "    t.write(fname, format=\"votable\", tabledata_format=\"binary\")",
+      "context_before": [
+        "",
+        "    t = Table()",
+        "    t[\"a\"] = [1, 2, 3]"
+      ],
+      "context_after": [
+        "",
+        "    # Ensure the tilde-prefixed path wasn't treated literally",
+        "    assert not os.path.exists(fname)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 411,
+      "line": "    assert not os.path.exists(fname)",
+      "context_before": [
+        "    t.write(fname, format=\"votable\", tabledata_format=\"binary\")",
+        "",
+        "    # Ensure the tilde-prefixed path wasn't treated literally"
+      ],
+      "context_after": [
+        "",
+        "    with open(os.path.expanduser(fname)) as f:",
+        "        obuff = f.read()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 413,
+      "line": "    with open(os.path.expanduser(fname)) as f:",
+      "context_before": [
+        "    # Ensure the tilde-prefixed path wasn't treated literally",
+        "    assert not os.path.exists(fname)",
+        ""
+      ],
+      "context_after": [
+        "        obuff = f.read()",
+        "    assert 'VOTABLE version=\"1.4\"' in obuff",
+        "    assert \"BINARY\" in obuff"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 425,
+      "line": "        fname = str(tmp_path / \"writeto_test.vot\")",
+      "context_before": [
+        "    if path_format == \"plain\":",
+        "        # pathlib.Path objects are not accepted by votable.writeto, so convert",
+        "        # to a string"
+      ],
+      "context_after": [
+        "    else:",
+        "        fname = os.path.join(\"~\", \"writeto_test.vot\")",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 427,
+      "line": "        fname = os.path.join(\"~\", \"writeto_test.vot\")",
+      "context_before": [
+        "        # to a string",
+        "        fname = str(tmp_path / \"writeto_test.vot\")",
+        "    else:"
+      ],
+      "context_after": [
+        "",
+        "    t = Table()",
+        "    t[\"a\"] = [1, 2, 3]"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 432,
+      "line": "    writeto(vt, fname)",
+      "context_before": [
+        "    t = Table()",
+        "    t[\"a\"] = [1, 2, 3]",
+        "    vt = from_table(t)"
+      ],
+      "context_after": [
+        "",
+        "    if path_format == \"tilde\":",
+        "        # Ensure the tilde-prefixed path wasn't treated literally"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 436,
+      "line": "        assert not os.path.exists(fname)",
+      "context_before": [
+        "",
+        "    if path_format == \"tilde\":",
+        "        # Ensure the tilde-prefixed path wasn't treated literally"
+      ],
+      "context_after": [
+        "",
+        "    with open(os.path.expanduser(fname)) as f:",
+        "        obuff = f.read()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\io\\votable\\tests\\test_table.py",
+      "line_number": 438,
+      "line": "    with open(os.path.expanduser(fname)) as f:",
+      "context_before": [
+        "        # Ensure the tilde-prefixed path wasn't treated literally",
+        "        assert not os.path.exists(fname)",
+        ""
+      ],
+      "context_after": [
+        "        obuff = f.read()",
+        "    assert 'VOTABLE version=\"1.4\"' in obuff",
+        "    assert \"BINARY\" not in obuff"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_profiling.py",
+      "line_number": 16,
+      "line": "    os.path.basename(fname)",
+      "context_before": [
+        "# use the base name of the file, because everything we yield",
+        "# will show up in the test name in the pandokia report",
+        "hdr_map_file_list = ["
+      ],
+      "context_after": [
+        "    for fname in get_pkg_data_filenames(\"data/maps\", pattern=\"*.hdr\")",
+        "]",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_profiling.py",
+      "line_number": 17,
+      "line": "    for fname in get_pkg_data_filenames(\"data/maps\", pattern=\"*.hdr\")",
+      "context_before": [
+        "# will show up in the test name in the pandokia report",
+        "hdr_map_file_list = [",
+        "    os.path.basename(fname)"
+      ],
+      "context_after": [
+        "]",
+        "",
+        "# Checking the number of files before reading them in."
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_profiling.py",
+      "line_number": 51,
+      "line": "    os.path.basename(fname)",
+      "context_before": [
+        "",
+        "",
+        "hdr_spec_file_list = ["
+      ],
+      "context_after": [
+        "    for fname in get_pkg_data_filenames(\"data/spectra\", pattern=\"*.hdr\")",
+        "]",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_profiling.py",
+      "line_number": 52,
+      "line": "    for fname in get_pkg_data_filenames(\"data/spectra\", pattern=\"*.hdr\")",
+      "context_before": [
+        "",
+        "hdr_spec_file_list = [",
+        "    os.path.basename(fname)"
+      ],
+      "context_after": [
+        "]",
+        "",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 587,
+      "line": "    fname = get_pkg_data_filename(\"data/j94f05bgq_flt.fits\")",
+      "context_before": [
+        "    origin = 0",
+        "",
+        "    # Open test FITS file:"
+      ],
+      "context_after": [
+        "    ext = (\"SCI\", 1)",
+        "    if not os.path.isfile(fname):",
+        "        raise OSError(f\"Input file '{fname:s}' to 'test_all_world2pix' not found.\")"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 589,
+      "line": "    if not os.path.isfile(fname):",
+      "context_before": [
+        "    # Open test FITS file:",
+        "    fname = get_pkg_data_filename(\"data/j94f05bgq_flt.fits\")",
+        "    ext = (\"SCI\", 1)"
+      ],
+      "context_after": [
+        "        raise OSError(f\"Input file '{fname:s}' to 'test_all_world2pix' not found.\")",
+        "    h = fits.open(fname)",
+        "    w = wcs.WCS(h[ext].header, h)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 590,
+      "line": "        raise OSError(f\"Input file '{fname:s}' to 'test_all_world2pix' not found.\")",
+      "context_before": [
+        "    fname = get_pkg_data_filename(\"data/j94f05bgq_flt.fits\")",
+        "    ext = (\"SCI\", 1)",
+        "    if not os.path.isfile(fname):"
+      ],
+      "context_after": [
+        "    h = fits.open(fname)",
+        "    w = wcs.WCS(h[ext].header, h)",
+        "    h.close()"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 591,
+      "line": "    h = fits.open(fname)",
+      "context_before": [
+        "    ext = (\"SCI\", 1)",
+        "    if not os.path.isfile(fname):",
+        "        raise OSError(f\"Input file '{fname:s}' to 'test_all_world2pix' not found.\")"
+      ],
+      "context_after": [
+        "    w = wcs.WCS(h[ext].header, h)",
+        "    h.close()",
+        "    del h"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 1620,
+      "line": "            fname = get_pkg_data_filename(\"data/header_with_time_wcslib71.fits\")",
+      "context_before": [
+        "class TestWcsWithTime:",
+        "    def setup_method(self):",
+        "        if Version(WCSLIB_VERSION) >= Version(\"7.1\"):"
+      ],
+      "context_after": [
+        "        else:",
+        "            fname = get_pkg_data_filename(\"data/header_with_time.fits\")",
+        "        self.header = fits.Header.fromfile(fname)"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 1622,
+      "line": "            fname = get_pkg_data_filename(\"data/header_with_time.fits\")",
+      "context_before": [
+        "        if Version(WCSLIB_VERSION) >= Version(\"7.1\"):",
+        "            fname = get_pkg_data_filename(\"data/header_with_time_wcslib71.fits\")",
+        "        else:"
+      ],
+      "context_after": [
+        "        self.header = fits.Header.fromfile(fname)",
+        "        with pytest.warns(wcs.FITSFixedWarning):",
+        "            self.w = wcs.WCS(self.header, key=\"A\")"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\astropy\\wcs\\tests\\test_wcs.py",
+      "line_number": 1623,
+      "line": "        self.header = fits.Header.fromfile(fname)",
+      "context_before": [
+        "            fname = get_pkg_data_filename(\"data/header_with_time_wcslib71.fits\")",
+        "        else:",
+        "            fname = get_pkg_data_filename(\"data/header_with_time.fits\")"
+      ],
+      "context_after": [
+        "        with pytest.warns(wcs.FITSFixedWarning):",
+        "            self.w = wcs.WCS(self.header, key=\"A\")",
+        ""
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 2849,
+      "line": "#define __pyx_n_u_fname_location __pyx_string_tab[109]",
+      "context_before": [
+        "#define __pyx_n_u_filename __pyx_string_tab[106]",
+        "#define __pyx_n_u_filename_2 __pyx_string_tab[107]",
+        "#define __pyx_n_u_fileobj __pyx_string_tab[108]"
+      ],
+      "context_after": [
+        "#define __pyx_n_u_fname_token __pyx_string_tab[110]",
+        "#define __pyx_n_u_fname_type __pyx_string_tab[111]",
+        "#define __pyx_n_u_fontTools_feaLib_error __pyx_string_tab[112]"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 2850,
+      "line": "#define __pyx_n_u_fname_token __pyx_string_tab[110]",
+      "context_before": [
+        "#define __pyx_n_u_filename_2 __pyx_string_tab[107]",
+        "#define __pyx_n_u_fileobj __pyx_string_tab[108]",
+        "#define __pyx_n_u_fname_location __pyx_string_tab[109]"
+      ],
+      "context_after": [
+        "#define __pyx_n_u_fname_type __pyx_string_tab[111]",
+        "#define __pyx_n_u_fontTools_feaLib_error __pyx_string_tab[112]",
+        "#define __pyx_n_u_fontTools_feaLib_lexer __pyx_string_tab[113]"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 2851,
+      "line": "#define __pyx_n_u_fname_type __pyx_string_tab[111]",
+      "context_before": [
+        "#define __pyx_n_u_fileobj __pyx_string_tab[108]",
+        "#define __pyx_n_u_fname_location __pyx_string_tab[109]",
+        "#define __pyx_n_u_fname_token __pyx_string_tab[110]"
+      ],
+      "context_after": [
+        "#define __pyx_n_u_fontTools_feaLib_error __pyx_string_tab[112]",
+        "#define __pyx_n_u_fontTools_feaLib_lexer __pyx_string_tab[113]",
+        "#define __pyx_n_u_fontTools_feaLib_location __pyx_string_tab[114]"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 7696,
+      "line": "  PyObject *__pyx_v_fname_type = NULL;",
+      "context_before": [
+        "  PyObject *__pyx_v_token_type = NULL;",
+        "  PyObject *__pyx_v_token = NULL;",
+        "  PyObject *__pyx_v_location = NULL;"
+      ],
+      "context_after": [
+        "  PyObject *__pyx_v_fname_token = NULL;",
+        "  PyObject *__pyx_v_fname_location = NULL;",
+        "  PyObject *__pyx_v_path = NULL;"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 7697,
+      "line": "  PyObject *__pyx_v_fname_token = NULL;",
+      "context_before": [
+        "  PyObject *__pyx_v_token = NULL;",
+        "  PyObject *__pyx_v_location = NULL;",
+        "  PyObject *__pyx_v_fname_type = NULL;"
+      ],
+      "context_after": [
+        "  PyObject *__pyx_v_fname_location = NULL;",
+        "  PyObject *__pyx_v_path = NULL;",
+        "  PyObject *__pyx_v_curpath = NULL;"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 7698,
+      "line": "  PyObject *__pyx_v_fname_location = NULL;",
+      "context_before": [
+        "  PyObject *__pyx_v_location = NULL;",
+        "  PyObject *__pyx_v_fname_type = NULL;",
+        "  PyObject *__pyx_v_fname_token = NULL;"
+      ],
+      "context_after": [
+        "  PyObject *__pyx_v_path = NULL;",
+        "  PyObject *__pyx_v_curpath = NULL;",
+        "  PyObject *__pyx_v_err = NULL;"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 7906,
+      "line": " *                 fname_type, fname_token, fname_location = lexer.next()",
+      "context_before": [
+        " *                 self.lexers_.pop()",
+        " *                 continue             # <<<<<<<<<<<<<<",
+        " *             if token_type is Lexer.NAME and token == \"include\":"
+      ],
+      "context_after": [
+        "*/",
+        "        goto __pyx_L15_except_continue;",
+        "        __pyx_L15_except_continue:;"
+      ]
+    },
+    {
+      "file": "\\\\?\\G:\\需要加密的文件\\health_algo_engine\\venv\\Lib\\site-packages\\fontTools\\feaLib\\lexer.c",
+      "line_number": 7943,
+      "line": " *                 fname_type, fname_token, fname_location = lexer.next()",
+      "context_before": [
+        " *                 self.lexers_.pop()",
+        " *                 continue",
+        " *             if token_type is Lexer.NAME and token == \"include\":             # <<<<<<<<<<<<<<"
+      ],
+      "context_after": [
+        " *                 if fname_type is not Lexer.FILENAME:",
+        "*/",
+        "    __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_Lexer); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 235, __pyx_L1_error)"
+      ]
+    }
+  ],
+  "total_matches": 100,
+  "files_searched": 2377,
+  "truncated": false
+}
